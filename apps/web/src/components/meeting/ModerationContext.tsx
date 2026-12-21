@@ -1,6 +1,7 @@
 "use client";
-import { createContext, useCallback, useContext, useMemo } from "react";
-import { useLocalParticipant, useParticipantInfo, useRoomInfo } from "@livekit/components-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useLocalParticipant, useParticipantInfo, useRoomContext, useRoomInfo } from "@livekit/components-react";
+import { RoomEvent } from "livekit-client";
 import { parseParticipantMeta, parseRoomSettings, type ModerationAction, type RoomSettings } from "@kobi/shared";
 
 interface Ctx {
@@ -44,6 +45,40 @@ export function useModerate() {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify(action),
+      }).catch(() => null);
+      if (!res) return "Sunucuya ulaşılamadı";
+      if (res.ok) return null;
+      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      return d.error ?? "İşlem başarısız";
+    },
+    [token],
+  );
+}
+
+/** Toplantı kaydediliyor mu (herkes görür) */
+export function useIsRecording() {
+  const room = useRoomContext();
+  const [rec, setRec] = useState(room.isRecording);
+  useEffect(() => {
+    setRec(room.isRecording);
+    const on = (v: boolean) => setRec(v);
+    room.on(RoomEvent.RecordingStatusChanged, on);
+    return () => {
+      room.off(RoomEvent.RecordingStatusChanged, on);
+    };
+  }, [room]);
+  return rec;
+}
+
+/** Kaydı başlat/durdur (yalnız moderatör; sunucu da denetler) */
+export function useRecordingAction() {
+  const { token } = useModerationContext();
+  return useCallback(
+    async (action: "start" | "stop"): Promise<string | null> => {
+      const res = await fetch("/api/recording", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action }),
       }).catch(() => null);
       if (!res) return "Sunucuya ulaşılamadı";
       if (res.ok) return null;

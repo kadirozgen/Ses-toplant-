@@ -24,6 +24,9 @@ jobs:
       LIVEKIT_API_KEY: devkey
       LIVEKIT_API_SECRET: secret
       CRON_SECRET: ci-cron
+      RECORDINGS_DIR: /tmp/rec
+      EGRESS_OUT_DIR: /out
+      MAIL_DEV_OUTBOX: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -36,8 +39,14 @@ jobs:
         run: pnpm -r typecheck
       - name: Birim testleri
         run: pnpm --filter @kobi/shared test
-      - name: LiveKit sunucusunu başlat
-        run: docker run -d --network host livekit/livekit-server:v1.14 --dev --bind 0.0.0.0
+      - name: LiveKit, redis ve kayıt servisini başlat
+        run: |
+          mkdir -p /tmp/rec && chmod 777 /tmp/rec
+          docker run -d --network host redis:7-alpine redis-server --port 6390 --bind 127.0.0.1 --save ""
+          docker run -d --network host livekit/livekit-server:v1.14 --dev --bind 0.0.0.0 --redis-host 127.0.0.1:6390
+          docker run -d --network host --cap-add SYS_ADMIN -v /tmp/rec:/out \
+            -e EGRESS_CONFIG_BODY="$(printf 'api_key: devkey\napi_secret: secret\nws_url: ws://127.0.0.1:7880\nredis:\n  address: 127.0.0.1:6390\n')" \
+            livekit/egress:v1.15.0
       - name: Veritabanı göçleri
         run: pnpm --filter web db:migrate
       - name: Web derle

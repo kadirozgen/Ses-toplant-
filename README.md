@@ -44,6 +44,17 @@ Toplantıda sağ üstteki **Yönetim** düğmesi ve kişi listesindeki **Yönet*
 
 Ayarlar LiveKit oda bilgisinde (metadata) tutulur; veritabanı değişmez. Yetkiler sunucuda (`/api/moderate`) toplantı jetonu ve LiveKit'teki rol ile denetlenir.
 
+## Toplantı kaydı ve planlı toplantı
+
+- Moderatör toplantıda **Yönetim → Kaydı başlat / Kaydı durdur** der. Kayıt sürerken herkes üstte kırmızı **KAYIT** işaretini görür.
+- Panelde **Planlı toplantılar**: tarih ve saat seçilir. Saati gelince (3 saat içinde) biri odaya girdiğinde kayıt kendiliğinden başlar.
+- Kayıtlar panelde **Kayıtlar** bölümünde izlenir, indirilir, silinir. Yalnız o alanın üyeleri erişir.
+- Sunucuda `egress` (LiveKit kayıt servisi) ve `redis` çalışır; dosyalar `recordings` biriminde MP4 olarak durur (720p, 15 kare/sn).
+
+## E-posta (şifremi unuttum, e-posta doğrulama)
+
+`.env` içinde `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` doldurulunca "Şifremi unuttum" bağlantısı ve doğrulama uyarısı görünür. Boşsa bu ekranlar gizlenir.
+
 ## Sosyal giriş anahtarları
 
 Her sağlayıcıda bir "OAuth uygulaması" oluşturup Client ID ve Client Secret'ı `deploy/.env` dosyasına yazın, sonra `docker compose up -d web`. Geri dönüş (redirect) adresi: `https://ALAN_ADI/api/auth/callback/<sağlayıcı>`.

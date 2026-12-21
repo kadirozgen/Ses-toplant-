@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 // ---- Better Auth tabloları ----
 export const user = pgTable("user", {
@@ -84,4 +84,44 @@ export const room = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("room_code_idx").on(t.code), uniqueIndex("room_host_code_idx").on(t.hostCode), index("room_ws_idx").on(t.workspaceId)],
+);
+
+/** Önceden planlanan toplantı. autoRecord açıksa saatinde kayıt kendiliğinden başlar. */
+export const scheduledMeeting = pgTable(
+  "scheduled_meeting",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+    roomId: text("room_id").notNull().references(() => room.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    autoRecord: boolean("auto_record").notNull().default(true),
+    /** Otomatik kaydın başlatıldığı an (bir kez) */
+    recordStartedAt: timestamp("record_started_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("sched_ws_idx").on(t.workspaceId), index("sched_starts_idx").on(t.startsAt)],
+);
+
+/** Toplantı kaydı (LiveKit Egress ile MP4) */
+export const recording = pgTable(
+  "recording",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
+    roomId: text("room_id").references(() => room.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    egressId: text("egress_id").notNull(),
+    /** starting | active | complete | failed */
+    status: text("status").notNull().default("starting"),
+    startedByName: text("started_by_name"),
+    scheduledId: text("scheduled_id").references(() => scheduledMeeting.id, { onDelete: "set null" }),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    durationSec: integer("duration_sec"),
+    sizeBytes: bigint("size_bytes", { mode: "number" }),
+    error: text("error"),
+  },
+  (t) => [uniqueIndex("recording_egress_idx").on(t.egressId), index("recording_ws_idx").on(t.workspaceId)],
 );

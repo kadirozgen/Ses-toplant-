@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { meetingEndsAt } from "@kobi/shared";
 import { db, schema } from "@/lib/db";
 import { roomIdFromLivekitName, roomService } from "@/lib/livekit";
+import { processScheduled, syncRecordings } from "@/lib/recording";
 
 /**
  * Süresi dolan ücretsiz toplantıları kapatır. Sunucuda dakikada bir çağrılır
@@ -13,10 +14,14 @@ export async function POST(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   }
+  // Planlı kayıtlar ve kayıt durumları (kayıt servisi yoksa toplantı kapatma yine çalışsın)
+  const scheduled = await processScheduled().catch((e) => (console.error("[planlı kayıt]", e), []));
+  await syncRecordings().catch((e) => console.error("[kayıt durumu]", e));
+
   const rs = roomService();
   const rooms = await rs.listRooms();
   const ids = rooms.map((r) => roomIdFromLivekitName(r.name)).filter((x): x is string => !!x);
-  if (!ids.length) return NextResponse.json({ closed: [] });
+  if (!ids.length) return NextResponse.json({ closed: [], scheduled });
 
   const rows = await db
     .select({ id: schema.room.id, plan: schema.workspace.plan })
@@ -35,5 +40,5 @@ export async function POST(req: Request) {
       closed.push(r.name);
     }
   }
-  return NextResponse.json({ closed });
+  return NextResponse.json({ closed, scheduled });
 }

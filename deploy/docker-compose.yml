@@ -51,10 +51,37 @@ services:
       LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # Toplantı kayıtları (egress ile ortak birim)
+      RECORDINGS_DIR: /recordings
+      EGRESS_OUT_DIR: /out
+      # E-posta (şifre sıfırlama, doğrulama). Boşsa bu özellikler gizlenir.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes:
+      - recordings:/recordings
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       migrate: { condition: service_completed_successfully }
+      recordings-init: { condition: service_completed_successfully }
+
+  # Kayıt klasörünü egress (uid 1001) ve web birlikte yazabilsin
+  recordings-init:
+    image: alpine:3
+    command: ["sh", "-c", "chmod 0777 /out"]
+    volumes:
+      - recordings:/out
+    restart: "no"
+
+  # LiveKit ile kayıt servisi (egress) arasındaki haberleşme. Yalnız 127.0.0.1'de.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    network_mode: host
+    command: ["redis-server", "--port", "6390", "--bind", "127.0.0.1", "--save", "", "--appendonly", "no"]
 
   # LiveKit UDP portları için host ağında çalışır
   livekit:
@@ -66,6 +93,26 @@ services:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml:ro
+    depends_on: [redis]
+
+  # Toplantı kaydı (MP4). Kayıt başına yaklaşık 1-2 çekirdek ve 1 GB bellek kullanır.
+  egress:
+    image: livekit/egress:v1.15.0
+    restart: unless-stopped
+    network_mode: host
+    cap_add: [SYS_ADMIN]
+    environment:
+      EGRESS_CONFIG_BODY: |
+        api_key: ${LIVEKIT_API_KEY}
+        api_secret: ${LIVEKIT_API_SECRET}
+        ws_url: ws://127.0.0.1:7880
+        redis:
+          address: 127.0.0.1:6390
+        template_port: 7980
+        log_level: info
+    volumes:
+      - recordings:/out
+    depends_on: [livekit, recordings-init]
 
   caddy:
     image: caddy:2-alpine
@@ -92,5 +139,6 @@ services:
     depends_on: [web]
 
 volumes:
+  recordings:
   pgdata:
   caddy_data:

@@ -17,7 +17,7 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/panel";
 }
 
-export function AuthForm({ mode, providers = [] }: { mode: "login" | "register"; providers?: { id: string; label: string }[] }) {
+export function AuthForm({ mode, providers = [], canReset = false }: { mode: "login" | "register"; providers?: { id: string; label: string }[]; canReset?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -33,7 +33,7 @@ export function AuthForm({ mode, providers = [] }: { mode: "login" | "register";
     const password = String(form.get("password") ?? "");
     const res =
       mode === "register"
-        ? await authClient.signUp.email({ email, password, name: String(form.get("name") ?? "").trim() })
+        ? await authClient.signUp.email({ email, password, name: String(form.get("name") ?? "").trim(), callbackURL: "/panel" })
         : await authClient.signIn.email({ email, password });
     setLoading(false);
     if (res.error) {
@@ -54,6 +54,12 @@ export function AuthForm({ mode, providers = [] }: { mode: "login" | "register";
     <form onSubmit={onSubmit} className="card mt-6 space-y-4">
       {params.get("hata") === "sosyal" && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">Giriş tamamlanamadı. Lütfen tekrar deneyin.</p>
+      )}
+      {params.get("sifre") === "yenilendi" && (
+        <p className="rounded-lg bg-brand-50 px-3 py-2 text-brand-700" data-testid="password-changed">Şifreniz değişti. Yeni şifrenizle giriş yapın.</p>
+      )}
+      {params.get("dogrulandi") !== null && (
+        <p className="rounded-lg bg-brand-50 px-3 py-2 text-brand-700">E-posta adresiniz doğrulandı.</p>
       )}
       <SocialButtons providers={providers} next={next} />
       {mode === "register" && (
@@ -77,6 +83,9 @@ export function AuthForm({ mode, providers = [] }: { mode: "login" | "register";
           minLength={8}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
         />
+        {mode === "login" && canReset && (
+          <Link href="/sifremi-unuttum" className="mt-2 inline-block text-brand-700 underline">Şifremi unuttum</Link>
+        )}
       </div>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
       <button className="btn-primary w-full" disabled={loading} type="submit">

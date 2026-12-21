@@ -53,6 +53,15 @@ export function RoomEvents({ isHost }: { isHost: boolean }) {
     };
   }, [room, toast, isHost]);
 
+  // Kayıt başlayınca/bitince herkese haber ver (KVKK: katılımcı bilgilendirilmeli)
+  useEffect(() => {
+    const on = (rec: boolean) => toast({ text: rec ? "🔴 Bu toplantı kaydediliyor" : "Kayıt durdu", tone: rec ? "warn" : undefined });
+    room.on(RoomEvent.RecordingStatusChanged, on);
+    return () => {
+      room.off(RoomEvent.RecordingStatusChanged, on);
+    };
+  }, [room, toast]);
+
   // Toplantı sürerken ekran kararmasın (destekleyen tarayıcılarda)
   useEffect(() => {
     let lock: { release: () => Promise<void> } | null = null;

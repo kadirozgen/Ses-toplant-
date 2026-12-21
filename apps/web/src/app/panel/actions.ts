@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth, getSession } from "@/lib/auth";
 import * as ws from "@/lib/workspaces";
+import * as meetings from "@/lib/meetings";
 import { headers } from "next/headers";
 
 async function requireUser() {
@@ -64,6 +65,42 @@ export async function removeMemberAction(workspaceId: string, userId: string) {
 export async function resetInviteAction(workspaceId: string) {
   await requireOwner(workspaceId);
   await ws.resetInvite(workspaceId);
+  revalidatePath(`/panel/${workspaceId}`);
+}
+
+async function requireMember(workspaceId: string) {
+  const user = await requireUser();
+  if (!(await ws.getMembership(workspaceId, user.id))) throw new Error("Yetkiniz yok");
+  return user;
+}
+
+export type ScheduleState = { error?: string; ok?: boolean };
+
+export async function scheduleMeetingAction(workspaceId: string, _prev: ScheduleState, form: FormData): Promise<ScheduleState> {
+  const user = await requireMember(workspaceId);
+  const title = String(form.get("title") ?? "").trim() || "Toplantı";
+  const startsAt = meetings.parseIstanbulLocal(String(form.get("startsAt") ?? ""));
+  if (!startsAt) return { error: "Tarih ve saati seçin." };
+  if (startsAt.getTime() < Date.now() - 5 * 60_000) return { error: "Geçmiş bir saat seçtiniz." };
+  await meetings.scheduleMeeting(workspaceId, user.id, {
+    roomId: String(form.get("roomId") ?? ""),
+    title: title.slice(0, 80),
+    startsAt,
+    autoRecord: form.get("autoRecord") === "on",
+  });
+  revalidatePath(`/panel/${workspaceId}`);
+  return { ok: true };
+}
+
+export async function deleteScheduledAction(workspaceId: string, id: string) {
+  await requireMember(workspaceId);
+  await meetings.deleteScheduled(workspaceId, id);
+  revalidatePath(`/panel/${workspaceId}`);
+}
+
+export async function deleteRecordingAction(workspaceId: string, id: string) {
+  await requireMember(workspaceId);
+  await meetings.deleteRecording(workspaceId, id);
   revalidatePath(`/panel/${workspaceId}`);
 }
 

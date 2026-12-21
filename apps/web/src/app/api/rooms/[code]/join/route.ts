@@ -3,6 +3,8 @@ import { z } from "zod";
 import { isRoomCode } from "@kobi/shared";
 import { auth } from "@/lib/auth";
 import { joinRoom } from "@/lib/join";
+import { roomIdFromLivekitName } from "@/lib/livekit";
+import { processScheduled } from "@/lib/recording";
 
 const Body = z.object({ name: z.string().max(50).optional() });
 
@@ -20,5 +22,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     displayName: parsed.data.name,
     user: session ? { id: session.user.id, name: session.user.name } : null,
   });
+  // Planlı kayıt: ilk kişi bağlandıktan kısa süre sonra kaydı başlat (cron'u beklemeden)
+  if (result.ok && "roomName" in result.data) {
+    const roomId = roomIdFromLivekitName(result.data.roomName);
+    if (roomId) setTimeout(() => processScheduled(roomId).catch(() => undefined), 6000);
+  }
   return NextResponse.json(result.data, { status: result.ok ? 200 : result.status });
 }

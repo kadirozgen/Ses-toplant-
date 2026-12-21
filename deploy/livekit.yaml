@@ -14,6 +14,9 @@ room:
     - mime: audio/red
     - mime: video/vp8
     - mime: video/h264
+# Kayıt servisi (egress) ile haberleşme
+redis:
+  address: 127.0.0.1:6390
 logging:
   level: info
 # Kurumsal ağlarda UDP kapalıysa TURN gerekir. Açmak için LiveKit belgelerine bakın:

@@ -15,6 +15,13 @@
       "when": 1797852810921,
       "tag": "0001_kind_and_host_link",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797854770358,
+      "tag": "0002_recordings_and_schedule",
+      "breakpoints": true
     }
   ]
 }

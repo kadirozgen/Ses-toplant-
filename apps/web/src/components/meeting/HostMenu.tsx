@@ -1,7 +1,7 @@
 "use client";
-import { Settings2 } from "lucide-react";
+import { Circle, Settings2, Square } from "lucide-react";
 import type { RoomSettings } from "@kobi/shared";
-import { useModerate, useRoomSettings } from "./ModerationContext";
+import { useIsRecording, useModerate, useRecordingAction, useRoomSettings } from "./ModerationContext";
 import { Menu, MenuItem, MenuSeparator } from "./Menu";
 import { useToast } from "./Toasts";
 
@@ -17,6 +17,8 @@ export function HostMenu() {
   const settings = useRoomSettings();
   const moderate = useModerate();
   const toast = useToast();
+  const recording = useIsRecording();
+  const recAction = useRecordingAction();
 
   const run = async (a: Parameters<typeof moderate>[0], done: string) => {
     const err = await moderate(a);
@@ -35,6 +37,16 @@ export function HostMenu() {
     >
       {(close) => (
         <div className="w-80 text-base">
+          {recording ? (
+            <MenuItem testId="record-stop" onClick={async () => { close(); const e = await recAction("stop"); toast(e ? { text: e, tone: "warn" } : { text: "Kayıt durduruluyor. Panelde Kayıtlar bölümünde olacak." }); }}>
+              <Square size={16} className="text-red-400" /> Kaydı durdur
+            </MenuItem>
+          ) : (
+            <MenuItem testId="record-start" onClick={async () => { close(); const e = await recAction("start"); toast(e ? { text: e, tone: "warn" } : { text: "Kayıt başlıyor. Herkese bildirildi." }); }}>
+              <Circle size={16} className="fill-red-500 text-red-500" /> Kaydı başlat
+            </MenuItem>
+          )}
+          <MenuSeparator />
           <MenuItem testId="mute-all" onClick={() => { close(); run({ action: "mute_all" }, "Herkesin sesi kapatıldı"); }}>Herkesin sesini kapat</MenuItem>
           <MenuItem onClick={() => { close(); run({ action: "lower_all_hands" }, "Tüm eller indirildi"); }}>Tüm elleri indir</MenuItem>
           <MenuSeparator />

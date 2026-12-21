@@ -18,7 +18,7 @@ import { ControlBar } from "./ControlBar";
 import { Countdown } from "./Countdown";
 import { HostMenu } from "./HostMenu";
 import { InviteLink } from "./InviteLink";
-import { useMyRole, useRoomSettings } from "./ModerationContext";
+import { useIsRecording, useMyRole, useRoomSettings } from "./ModerationContext";
 import { MutedSpeakingHint } from "./MutedSpeakingHint";
 import { ParticipantList } from "./ParticipantList";
 import { RoomEvents } from "./RoomEvents";
@@ -31,6 +31,7 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
   const { localParticipant } = useLocalParticipant();
   const { isHost, meta } = useMyRole();
   const settings = useRoomSettings();
+  const recording = useIsRecording();
   const [panel, setPanel] = useState<"people" | "chat" | null>(null);
   // Geniş ekranda kişi listesi baştan açık: kim var, kim konuşuyor hemen görünsün
   useEffect(() => {
@@ -61,6 +62,11 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
           <p className="flex items-center gap-2 truncate text-sm font-semibold sm:text-base" data-testid="room-title">
             {settings.locked && <Lock size={14} className="shrink-0 text-amber-400" aria-label="Kilitli" />}
             {props.title}
+            {recording && (
+              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold text-white" data-testid="recording-badge">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> KAYIT
+              </span>
+            )}
           </p>
           <p className="flex items-center gap-2 text-xs text-slate-400">
             {state === ConnectionState.Connected ? (

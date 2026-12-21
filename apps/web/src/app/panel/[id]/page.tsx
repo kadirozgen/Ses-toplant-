@@ -6,7 +6,11 @@ import { getSession } from "@/lib/auth";
 import * as ws from "@/lib/workspaces";
 import { Logo } from "@/components/Logo";
 import { CopyButton } from "@/components/CopyButton";
-import { createRoomAction, deleteRoomAction, resetRoomLinkAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
+import { VerifyEmailBanner } from "@/components/PasswordForms";
+import { ConfirmButton, ScheduleForm } from "@/components/ScheduleForm";
+import { mailUiEnabled } from "@/lib/mail";
+import { formatTr, listRecordings, listUpcoming } from "@/lib/meetings";
+import { createRoomAction, deleteRecordingAction, deleteRoomAction, deleteScheduledAction, scheduleMeetingAction, resetRoomLinkAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
 
 async function origin() {
   const h = await headers();
@@ -22,11 +26,13 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
   const membership = await ws.getMembership(id, session.user.id);
   if (!membership) notFound();
 
-  const [workspace, rooms, members, all] = await Promise.all([
+  const [workspace, rooms, members, all, upcoming, recordings] = await Promise.all([
     ws.getWorkspace(id),
     ws.listRooms(id),
     ws.listMembers(id),
     ws.listWorkspacesForUser(session.user.id),
+    listUpcoming(id),
+    listRecordings(id),
   ]);
   if (!workspace) notFound();
   const base = await origin();
@@ -58,6 +64,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
           </div>
         </div>
       </header>
+      {!session.user.emailVerified && mailUiEnabled() && <VerifyEmailBanner email={session.user.email} />}
 
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -104,6 +111,84 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
             <input className="input" name="name" placeholder="Yeni oda adı (ör. Haftalık satış)" required minLength={2} maxLength={60} aria-label="Yeni oda adı" />
             <button className="btn-secondary shrink-0" type="submit">Oda ekle</button>
           </form>
+        </section>
+
+
+        <section className="card" data-testid="schedule-section">
+          <h2 className="text-lg font-semibold">Planlı toplantılar</h2>
+          <p className="text-slate-600">Tarih ve saati seçin. Saati gelince biri odaya girdiğinde kayıt kendiliğinden başlar.</p>
+          {upcoming.length > 0 && (
+            <ul className="mt-4 divide-y divide-slate-100">
+              {upcoming.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-testid="scheduled-item">
+                  <div>
+                    <p className="font-medium">{m.title}</p>
+                    <p className="text-slate-600">
+                      {formatTr(m.startsAt)}
+                      {rooms.length > 1 && ` · ${m.roomName}`}
+                    </p>
+                    <p className="text-sm">
+                      {m.recordStartedAt ? (
+                        <span className="text-brand-700">● Kayıt başlatıldı</span>
+                      ) : m.autoRecord ? (
+                        <span className="text-slate-500">Kayıt saatinde başlayacak</span>
+                      ) : (
+                        <span className="text-slate-500">Kayıt yok</span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <CopyButton text={`${base}/t/${m.roomCode}`} />
+                    <form action={deleteScheduledAction.bind(null, id, m.id)}>
+                      <ConfirmButton className="btn-secondary text-red-600" message="Planlı toplantı silinsin mi?">Sil</ConfirmButton>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ScheduleForm action={scheduleMeetingAction.bind(null, id)} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} />
+        </section>
+
+        <section className="card" data-testid="recordings-section">
+          <h2 className="text-lg font-semibold">Kayıtlar</h2>
+          <p className="text-slate-600">Toplantıda moderatör &quot;Yönetim → Kaydı başlat&quot; der. Kayıtları yalnız bu alanın üyeleri görür.</p>
+          {recordings.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-slate-50 px-4 py-6 text-center text-slate-500">Henüz kayıt yok.</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-slate-100">
+              {recordings.map((r) => (
+                <li key={r.id} className="py-3" data-testid="recording-item" data-status={r.status}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-medium">{r.title}</p>
+                      <p className="text-sm text-slate-500">
+                        {r.status === "complete"
+                          ? `${r.durationSec != null ? `${Math.floor(r.durationSec / 60)} dk ${r.durationSec % 60} sn` : "Hazır"}${r.sizeBytes ? ` · ${(r.sizeBytes / 1048576).toFixed(1)} MB` : ""}`
+                          : r.status === "failed"
+                            ? "Kayıt alınamadı"
+                            : "● Kayıt sürüyor"}
+                        {r.startedByName && ` · ${r.startedByName}`}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      {r.status === "complete" && (
+                        <a href={`/api/recordings/${r.id}?indir=1`} className="btn-primary" data-testid="recording-download">İndir</a>
+                      )}
+                      {(r.status === "complete" || r.status === "failed") && (
+                        <form action={deleteRecordingAction.bind(null, id, r.id)}>
+                          <ConfirmButton className="btn-secondary text-red-600" message="Kayıt kalıcı olarak silinsin mi?">Sil</ConfirmButton>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                  {r.status === "complete" && (
+                    <video className="mt-3 w-full rounded-xl bg-black" controls preload="none" src={`/api/recordings/${r.id}`} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {isPersonal ? (
