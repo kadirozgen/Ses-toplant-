@@ -27,6 +27,11 @@ function transporter() {
       port,
       secure: port === 465,
       auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      // Aynı sunucudaki postfix'e host.docker.internal ile bağlanırken sertifika adı farklı olabilir
+      tls: {
+        servername: process.env.SMTP_TLS_SERVERNAME || undefined,
+        rejectUnauthorized: process.env.SMTP_TLS_INSECURE !== "1",
+      },
     });
   }
   return g.__mailer;
