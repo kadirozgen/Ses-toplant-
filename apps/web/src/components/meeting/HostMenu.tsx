@@ -4,6 +4,7 @@ import type { RoomSettings } from "@kobi/shared";
 import { useIsRecording, useModerate, useRecordingAction, useRoomSettings } from "./ModerationContext";
 import { Menu, MenuItem, MenuSeparator } from "./Menu";
 import { useToast } from "./Toasts";
+import { useLobby } from "./Lobby";
 
 const TOGGLES: { key: keyof RoomSettings; label: string; hint: string; on: string; off: string }[] = [
   { key: "locked", label: "Kapıyı kilitle", hint: "Yeni kimse giremez", on: "Toplantı kilitlendi", off: "Kilit açıldı" },
@@ -19,6 +20,7 @@ export function HostMenu() {
   const toast = useToast();
   const recording = useIsRecording();
   const recAction = useRecordingAction();
+  const lobby = useLobby();
 
   const run = async (a: Parameters<typeof moderate>[0], done: string) => {
     const err = await moderate(a);
@@ -50,6 +52,24 @@ export function HostMenu() {
           <MenuItem testId="mute-all" onClick={() => { close(); run({ action: "mute_all" }, "Herkesin sesi kapatıldı"); }}>Herkesin sesini kapat</MenuItem>
           <MenuItem onClick={() => { close(); run({ action: "lower_all_hands" }, "Tüm eller indirildi"); }}>Tüm elleri indir</MenuItem>
           <MenuSeparator />
+          {lobby && (
+            <label className="flex cursor-pointer items-start gap-3 px-3.5 py-2 hover:bg-white/5">
+              <input
+                type="checkbox"
+                className="mt-1 h-5 w-5 accent-[#12a37f]"
+                checked={lobby.lobby}
+                data-testid="setting-lobby"
+                onChange={async () => {
+                  await lobby.setLobby(!lobby.lobby);
+                  toast({ text: !lobby.lobby ? "Misafirler kapıda bekleyecek" : "Misafirler doğrudan girecek" });
+                }}
+              />
+              <span>
+                <span className="block text-slate-200">Misafirler kapıda beklesin</span>
+                <span className="block text-sm text-slate-400">Siz kabul edince girerler. Bir kez kabul edilen bir daha beklemez.</span>
+              </span>
+            </label>
+          )}
           {TOGGLES.map((t) => {
             const value = settings[t.key];
             return (

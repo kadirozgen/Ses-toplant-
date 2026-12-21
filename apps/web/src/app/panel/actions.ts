@@ -50,6 +50,13 @@ export async function resetRoomLinkAction(workspaceId: string, roomId: string, w
   revalidatePath(`/panel/${workspaceId}`);
 }
 
+export async function setRoomLobbyAction(workspaceId: string, roomId: string, lobby: boolean) {
+  const user = await requireUser();
+  if (!(await ws.getMembership(workspaceId, user.id))) throw new Error("Yetkiniz yok");
+  await ws.setRoomLobby(workspaceId, roomId, lobby);
+  revalidatePath(`/panel/${workspaceId}`);
+}
+
 export async function deleteRoomAction(workspaceId: string, roomId: string) {
   await requireOwner(workspaceId);
   await ws.deleteRoom(workspaceId, roomId);

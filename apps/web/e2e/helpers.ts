@@ -22,7 +22,7 @@ export async function register(page: Page, name: string, next?: string) {
   return email;
 }
 
-export async function newUserWithWorkspace(browser: Browser, name = "Kadir Test", company = "Test A.Ş.") {
+export async function newUserWithWorkspace(browser: Browser, name = "Kadir Test", company = "Test A.Ş.", opts: { lobby?: boolean } = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await register(page, name);
@@ -30,6 +30,11 @@ export async function newUserWithWorkspace(browser: Browser, name = "Kadir Test"
   await page.getByLabel("Şirket adı").fill(company);
   await page.getByRole("button", { name: "Şirketi oluştur" }).click();
   await expect(page.getByRole("heading", { name: company })).toBeVisible();
+  // Testlerin çoğunda misafir doğrudan girsin; bekleme odası ayrı testte
+  if (!opts.lobby) {
+    await page.getByTestId("lobby-toggle").first().click();
+    await expect(page.getByText("Kapalı. Misafirler linkle doğrudan girer.").first()).toBeVisible();
+  }
   const roomUrl = (await page.getByTestId("room-url").first().textContent())!.trim();
   return { ctx, page, roomUrl, roomPath: new URL(roomUrl).pathname };
 }

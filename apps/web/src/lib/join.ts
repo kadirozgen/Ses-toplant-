@@ -2,12 +2,22 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { checkJoin, parseRoomSettings, planLimits, type JoinErrorResponse, type JoinResponse, type ParticipantRole } from "@kobi/shared";
 import { createJoinToken, livekitPublicUrl, livekitRoomName, roomService } from "./livekit";
-import { findRoomByCode, getMembership } from "./workspaces";
+import { createLobbyRequest, hasValidPass } from "./lobby";
+import { findRoomByCode, getMembership, type FoundRoom } from "./workspaces";
 
 export type JoinResult = { ok: true; data: JoinResponse } | { ok: false; status: number; data: JoinErrorResponse };
 
-export async function joinRoom(opts: { code: string; displayName?: string; user?: { id: string; name: string } | null }): Promise<JoinResult> {
-  const found = await findRoomByCode(opts.code);
+export async function joinRoom(opts: {
+  code?: string;
+  /** Bekleme odasından kabul edilen misafir için oda doğrudan verilir */
+  found?: FoundRoom | null;
+  displayName?: string;
+  user?: { id: string; name: string } | null;
+  /** Daha önce kabul edilmiş misafirin geçişleri */
+  passes?: string[];
+  admitted?: boolean;
+}): Promise<JoinResult> {
+  const found = opts.found ?? (opts.code ? await findRoomByCode(opts.code) : null);
   if (!found) return { ok: false, status: 404, data: { code: "not_found", error: "Toplantı bulunamadı" } };
 
   const name = (opts.displayName ?? opts.user?.name ?? "").trim().slice(0, 50);
@@ -51,6 +61,12 @@ export async function joinRoom(opts: { code: string; displayName?: string; user?
   const settings = parseRoomSettings(existing?.metadata);
   if (existing && settings.locked && role === "guest") {
     return { ok: false, status: 403, data: { code: "locked", error: "locked" } };
+  }
+
+  // Bekleme odası: dış misafir moderatör kabul edene kadar bekler; bir kez kabul edilen tekrar beklemez
+  if (role === "guest" && found.lobby && !opts.admitted && !(await hasValidPass(found.id, opts.passes))) {
+    const req = await createLobbyRequest(found.id, name);
+    return { ok: false, status: 202, data: { code: "lobby", error: "lobby", requestId: req.id, secret: req.secret } };
   }
 
   if (!existing) {

@@ -19,6 +19,7 @@ import { Countdown } from "./Countdown";
 import { HostMenu } from "./HostMenu";
 import { InviteLink } from "./InviteLink";
 import { useIsRecording, useMyRole, useRoomSettings } from "./ModerationContext";
+import { LobbyProvider, LobbyRequests } from "./Lobby";
 import { MutedSpeakingHint } from "./MutedSpeakingHint";
 import { ParticipantList } from "./ParticipantList";
 import { RoomEvents } from "./RoomEvents";
@@ -55,8 +56,10 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
   const canSpeak = isHost || !settings.audioLock || !!meta.speak;
 
   return (
+    <LobbyProvider enabled={isHost}>
     <div className="flex h-dvh flex-col bg-surface-0 text-slate-100">
       <RoomEvents isHost={isHost} />
+      <LobbyRequests />
       <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="min-w-0">
           <p className="flex items-center gap-2 truncate text-sm font-semibold sm:text-base" data-testid="room-title">
@@ -152,5 +155,6 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
       <StartAudio label="Sesi açmak için dokunun" className="!fixed bottom-28 left-1/2 z-30 -translate-x-1/2 !rounded-full !bg-brand-600 !px-5 !py-2.5" />
       <span hidden data-testid="local-identity">{localParticipant.identity}</span>
     </div>
+    </LobbyProvider>
   );
 }

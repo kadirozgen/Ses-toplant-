@@ -4,7 +4,7 @@ import { LiveKitRoom } from "@livekit/components-react";
 import { DisconnectReason, type RoomOptions } from "livekit-client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { JOIN_ERROR_MESSAGES, type JoinErrorResponse, type JoinResponse } from "@kobi/shared";
+import { JOIN_ERROR_MESSAGES, type JoinErrorResponse, type JoinResponse, type LobbyStatusResponse } from "@kobi/shared";
 import { Logo } from "@/components/Logo";
 import { MeetingRoom } from "./MeetingRoom";
 import { ModerationProvider } from "./ModerationContext";
@@ -14,11 +14,22 @@ import { ToastProvider } from "./Toasts";
 type Phase =
   | { kind: "prejoin" }
   | { kind: "joining" }
+  | { kind: "waiting"; requestId: string; secret: string }
   | { kind: "in"; join: JoinResponse }
   | { kind: "left"; reason?: DisconnectReason; timeUp?: boolean };
 
 const NAME_KEY = "toplanti:name";
 const MIC_KEY = "toplanti:mic";
+const PASS_KEY = "toplanti:passes";
+
+function readPasses(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PASS_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(-20) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function Meeting({ code: initialCode, title, defaultName, signedIn }: { code: string; title: string; defaultName: string; signedIn: boolean }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
@@ -43,6 +54,41 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
     [deviceId],
   );
 
+  // Bekleme odası: moderatör kabul edene kadar 2 saniyede bir sor
+  useEffect(() => {
+    if (phase.kind !== "waiting") return;
+    let stop = false;
+    const tick = async () => {
+      if (stop) return;
+      const res = await fetch(`/api/lobby/${phase.requestId}?s=${encodeURIComponent(phase.secret)}`).catch(() => null);
+      const data = res ? ((await res.json().catch(() => null)) as LobbyStatusResponse | JoinErrorResponse | null) : null;
+      if (stop) return;
+      if (data && "status" in data) {
+        if (data.status === "admitted") {
+          if (data.pass) localStorage.setItem(PASS_KEY, JSON.stringify([...readPasses(), data.pass].slice(-20)));
+          return setPhase({ kind: "in", join: data.join });
+        }
+        if (data.status === "denied") {
+          setError(JOIN_ERROR_MESSAGES.denied);
+          return setPhase({ kind: "prejoin" });
+        }
+        if (data.status === "expired") {
+          setError("Bekleme süresi doldu. Tekrar katılmayı deneyin.");
+          return setPhase({ kind: "prejoin" });
+        }
+      } else if (data && "code" in data) {
+        setError(JOIN_ERROR_MESSAGES[data.code] ?? "Katılım başarısız.");
+        return setPhase({ kind: "prejoin" });
+      }
+      setTimeout(tick, 2000);
+    };
+    const t = setTimeout(tick, 1500);
+    return () => {
+      stop = true;
+      clearTimeout(t);
+    };
+  }, [phase]);
+
   async function join() {
     setError("");
     setMicError("");
@@ -52,13 +98,16 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
     const res = await fetch(`/api/rooms/${code}/join`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: name.trim() }),
+      body: JSON.stringify({ name: name.trim(), passes: readPasses() }),
     }).catch(() => null);
     if (!res) {
       setError("Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.");
       return setPhase({ kind: "prejoin" });
     }
     const data = (await res.json()) as JoinResponse | JoinErrorResponse;
+    if ("code" in data && data.code === "lobby" && data.requestId && data.secret) {
+      return setPhase({ kind: "waiting", requestId: data.requestId, secret: data.secret });
+    }
     if (!res.ok || "error" in data) {
       setError(JOIN_ERROR_MESSAGES[(data as JoinErrorResponse).code] ?? "Katılım başarısız.");
       return setPhase({ kind: "prejoin" });
@@ -90,6 +139,19 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
     );
   }
 
+  if (phase.kind === "waiting") {
+    return (
+      <Shell title={title}>
+        <div className="py-6 text-center" data-testid="lobby-waiting">
+          <span className="mx-auto block h-14 w-14 animate-spin rounded-full border-4 border-brand-100 border-t-brand-600" aria-hidden />
+          <h1 className="mt-6 text-2xl font-bold">Moderatör sizi birazdan içeri alacak</h1>
+          <p className="mt-2 text-lg text-slate-600">Lütfen bu sayfayı kapatmayın.</p>
+          <button className="btn-secondary mt-8" onClick={() => setPhase({ kind: "prejoin" })}>Vazgeç</button>
+        </div>
+      </Shell>
+    );
+  }
+
   if (phase.kind === "left") {
     const msg = phase.timeUp
       ? "Toplantı süresi doldu. Ücretsiz planda toplantılar 60 dakika sürer."
@@ -112,8 +174,7 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
   return (
     <Shell title={title}>
       <h1 className="text-xl font-bold">Toplantıya katıl</h1>
-      <p className="mt-1 text-sm text-slate-600">Kamera kullanılmaz, yalnızca ses ve ekran paylaşımı.</p>
-      <form
+            <form
         className="mt-5 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
@@ -138,6 +199,10 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
         <button className="btn-primary w-full py-3 text-base" type="submit" disabled={phase.kind === "joining" || !name.trim()}>
           {phase.kind === "joining" ? "Bağlanıyor…" : "Katıl"}
         </button>
+        <p className="text-center text-sm text-slate-500">
+          Toplantı moderatör tarafından kaydedilebilir; kayıt başlarsa size gösterilir. Veriler Almanya&apos;daki sunucularda işlenir.{" "}
+          <Link href="/gizlilik" target="_blank" className="underline">Aydınlatma metni</Link>
+        </p>
       </form>
     </Shell>
   );

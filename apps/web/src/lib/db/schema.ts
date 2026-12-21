@@ -80,6 +80,8 @@ export const room = pgTable(
     code: text("code").notNull(),
     /** Moderatör linkinin kodu: bu linkle gelen hesapsız kişi de moderatör olur */
     hostCode: text("host_code"),
+    /** Bekleme odası: misafirler moderatör kabul edene kadar kapıda bekler */
+    lobby: boolean("lobby").notNull().default(true),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -124,4 +126,34 @@ export const recording = pgTable(
     error: text("error"),
   },
   (t) => [uniqueIndex("recording_egress_idx").on(t.egressId), index("recording_ws_idx").on(t.workspaceId)],
+);
+
+/** Bekleme odasındaki giriş isteği */
+export const lobbyRequest = pgTable(
+  "lobby_request",
+  {
+    id: text("id").primaryKey(),
+    roomId: text("room_id").notNull().references(() => room.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Misafirin durumunu sorgulaması için gizli anahtarın özeti */
+    secretHash: text("secret_hash").notNull(),
+    /** pending | admitted | denied | joined */
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("lobby_room_idx").on(t.roomId, t.status)],
+);
+
+/** Bir kez kabul edilen misafirin o odaya tekrar beklemeden girmesini sağlayan geçiş */
+export const roomPass = pgTable(
+  "room_pass",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    roomId: text("room_id").notNull().references(() => room.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => [index("room_pass_room_idx").on(t.roomId)],
 );

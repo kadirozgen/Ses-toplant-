@@ -37,8 +37,18 @@ export interface JoinResponse {
 
 export interface JoinErrorResponse {
   error: string;
-  code: "not_found" | "room_full" | "time_over" | "bad_request" | "locked";
+  code: "not_found" | "room_full" | "time_over" | "bad_request" | "locked" | "lobby" | "denied";
+  /** code "lobby": bekleme odası isteği; durum GET /api/lobby/{requestId}?s={secret} ile sorulur */
+  requestId?: string;
+  secret?: string;
 }
+
+/** Bekleme odası durum yanıtı */
+export type LobbyStatusResponse =
+  | { status: "pending" }
+  | { status: "denied" }
+  | { status: "expired" }
+  | { status: "admitted"; join: JoinResponse; pass?: string };
 
 export const JOIN_ERROR_MESSAGES: Record<JoinErrorResponse["code"], string> = {
   not_found: "Bu toplantı bulunamadı. Linki kontrol edin.",
@@ -46,4 +56,6 @@ export const JOIN_ERROR_MESSAGES: Record<JoinErrorResponse["code"], string> = {
   time_over: "Bu toplantının süresi doldu. Ücretsiz planda toplantılar 60 dakika sürer.",
   bad_request: "Lütfen adınızı girin.",
   locked: "Moderatör toplantıyı kilitledi. Yeni katılım şu an kapalı.",
+  lobby: "Moderatör sizi birazdan içeri alacak.",
+  denied: "Moderatör giriş isteğinizi kabul etmedi.",
 };

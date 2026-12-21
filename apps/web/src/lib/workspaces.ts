@@ -109,22 +109,37 @@ export async function deleteRoom(workspaceId: string, roomId: string) {
 }
 
 /** Misafir ya da moderatör linkinin koduyla odayı bulur. viaHostLink: moderatör linkiyle mi gelindi */
+const roomFields = {
+  id: room.id,
+  name: room.name,
+  code: room.code,
+  hostCode: room.hostCode,
+  lobby: room.lobby,
+  workspaceId: room.workspaceId,
+  plan: workspace.plan,
+  kind: workspace.kind,
+  workspaceName: workspace.name,
+};
+
+export type FoundRoom = NonNullable<Awaited<ReturnType<typeof findRoomByCode>>>;
+
 export async function findRoomByCode(code: string) {
   const [row] = await db
-    .select({
-      id: room.id,
-      name: room.name,
-      code: room.code,
-      hostCode: room.hostCode,
-      workspaceId: room.workspaceId,
-      plan: workspace.plan,
-      kind: workspace.kind,
-      workspaceName: workspace.name,
-    })
+    .select(roomFields)
     .from(room)
     .innerJoin(workspace, eq(workspace.id, room.workspaceId))
     .where(or(eq(room.code, code), eq(room.hostCode, code)));
   return row ? { ...row, viaHostLink: row.hostCode === code } : null;
+}
+
+/** Bekleme odasından kabul edilen misafir için (misafir linkiyle gelmiştir) */
+export async function findRoomById(id: string) {
+  const [row] = await db.select(roomFields).from(room).innerJoin(workspace, eq(workspace.id, room.workspaceId)).where(eq(room.id, id));
+  return row ? { ...row, viaHostLink: false } : null;
+}
+
+export async function setRoomLobby(workspaceId: string, roomId: string, lobby: boolean) {
+  await db.update(room).set({ lobby }).where(and(eq(room.id, roomId), eq(room.workspaceId, workspaceId)));
 }
 
 /** Bu kod ile bu kullanıcı odada moderatör mü? (şirket üyesi ya da moderatör linki) */

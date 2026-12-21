@@ -10,7 +10,7 @@ import { VerifyEmailBanner } from "@/components/PasswordForms";
 import { ConfirmButton, ScheduleForm } from "@/components/ScheduleForm";
 import { mailUiEnabled } from "@/lib/mail";
 import { formatTr, listRecordings, listUpcoming } from "@/lib/meetings";
-import { createRoomAction, deleteRecordingAction, deleteRoomAction, deleteScheduledAction, scheduleMeetingAction, resetRoomLinkAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
+import { setRoomLobbyAction, createRoomAction, deleteRecordingAction, deleteRoomAction, deleteScheduledAction, scheduleMeetingAction, resetRoomLinkAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
 
 async function origin() {
   const h = await headers();
@@ -100,6 +100,12 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
                     </div>
                   </div>
                   <LinkRow label="Misafir linki" hint="Hesap açmadan katılır" url={url} testId="room-url" reset={resetRoomLinkAction.bind(null, id, r.id, "guest")} />
+                  <form action={setRoomLobbyAction.bind(null, id, r.id, !r.lobby)} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
+                    <p className="text-sm text-slate-700">
+                      <b>Bekleme odası:</b> {r.lobby ? "Açık. Misafirler siz kabul edince girer, bir kez kabul edilen bir daha beklemez." : "Kapalı. Misafirler linkle doğrudan girer."}
+                    </p>
+                    <button className="btn-secondary" type="submit" data-testid="lobby-toggle">{r.lobby ? "Kapat" : "Aç"}</button>
+                  </form>
                   {hostUrl && (
                     <LinkRow label="Moderatör linki" hint="Bu linkle gelen moderatör olur; yalnızca güvendiğiniz kişilere verin" url={hostUrl} testId="room-host-url" reset={resetRoomLinkAction.bind(null, id, r.id, "host")} />
                   )}
