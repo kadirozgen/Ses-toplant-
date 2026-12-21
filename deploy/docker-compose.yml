@@ -129,6 +129,23 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
 
+  # İsteğe bağlı e-posta gönderici (şifre sıfırlama vb.). Yalnız compose ağından erişilir,
+  # dışarı port açmaz. Açmak için: docker compose --profile mail up -d
+  # .env: MAIL_DOMAIN=toplanti.ornek.com MAIL_HOSTNAME=<sunucunun PTR adı>
+  #       SMTP_HOST=mail SMTP_PORT=587 MAIL_FROM="Toplantı <noreply@toplanti.ornek.com>"
+  # DKIM açık anahtarı: docker compose exec mail sh -c "cat /var/lib/rspamd/dkim/*.txt"
+  mail:
+    image: boky/postfix:latest
+    profiles: ["mail"]
+    restart: unless-stopped
+    environment:
+      ALLOWED_SENDER_DOMAINS: ${MAIL_DOMAIN:-}
+      POSTFIX_myhostname: ${MAIL_HOSTNAME:-}
+      DKIM_AUTOGENERATE: "true"
+      DKIM_SELECTOR: toplanti
+    volumes:
+      - mail_dkim:/etc/opendkim/keys
+
   # Süresi dolan ücretsiz toplantıları dakikada bir kapatır
   cron:
     image: curlimages/curl:latest
@@ -141,6 +158,7 @@ services:
     depends_on: [web]
 
 volumes:
+  mail_dkim:
   recordings:
   pgdata:
   caddy_data:
