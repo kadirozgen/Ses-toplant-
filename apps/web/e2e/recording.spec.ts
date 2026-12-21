@@ -78,3 +78,33 @@ test("planlı toplantı: saati gelince biri girdiğinde kayıt kendiliğinden ba
     .toBe("complete");
   await expect(host.page.getByTestId("recording-item").first()).toContainText("Planlı kayıt");
 });
+
+test("planlı toplantı daveti: takvime ekle, .ics dosyası 15 dakika önce hatırlatır", async ({ browser }) => {
+  const host = await newUserWithWorkspace(browser, "Takvim Sahibi", "Takvim A.Ş.");
+  // Yarın 10:00 (Türkiye saati)
+  const t = new Date(Date.now() + 3 * 3600_000 + 24 * 3600_000);
+  const local = `${t.toISOString().slice(0, 10)}T10:00`;
+  await host.page.getByLabel("Toplantının adı").fill("Bayi toplantısı");
+  await host.page.getByLabel("Tarih ve saat").fill(local);
+  await host.page.getByRole("button", { name: "Toplantıyı planla" }).click();
+  await host.page.getByTestId("invite-link").click();
+  await host.page.waitForURL("**/davetiye/**");
+
+  // Hesapsız kişi davetiyeyi açar
+  const gCtx = await browser.newContext();
+  const g = await gCtx.newPage();
+  await g.goto(host.page.url());
+  await expect(g.getByTestId("invite-title")).toHaveText("Bayi toplantısı");
+  await expect(g.getByTestId("invite-when")).toContainText("10:00");
+  await expect(g.getByTestId("countdown-to-start")).toContainText("Başlamasına");
+  const google = await g.getByTestId("add-google").getAttribute("href");
+  expect(google).toContain("calendar.google.com");
+  expect(google).toContain("T070000Z"); // 10:00 Türkiye = 07:00 UTC
+  const ics = await g.request.get((await g.getByTestId("add-ics").getAttribute("href"))!);
+  expect(ics.headers()["content-type"]).toContain("text/calendar");
+  const body = await ics.text();
+  expect(body).toContain("SUMMARY:Bayi toplantısı");
+  expect(body).toContain("TRIGGER:-PT15M");
+  expect(body).toContain(host.roomPath);
+  await g.screenshot({ path: "e2e-screens/9-davetiye.png" });
+});

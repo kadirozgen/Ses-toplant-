@@ -53,3 +53,69 @@ export async function deleteRecording(workspaceId: string, id: string) {
   await fs.promises.rm(recordingFile(rec.id), { force: true }).catch((e) => console.error("[kayıt sil]", e));
   await db.delete(schema.recording).where(eq(schema.recording.id, rec.id));
 }
+
+export async function getScheduledPublic(id: string) {
+  const [row] = await db
+    .select({
+      id: schema.scheduledMeeting.id,
+      title: schema.scheduledMeeting.title,
+      startsAt: schema.scheduledMeeting.startsAt,
+      autoRecord: schema.scheduledMeeting.autoRecord,
+      roomCode: schema.room.code,
+      roomName: schema.room.name,
+      workspaceName: schema.workspace.name,
+      workspaceKind: schema.workspace.kind,
+    })
+    .from(schema.scheduledMeeting)
+    .innerJoin(schema.room, eq(schema.room.id, schema.scheduledMeeting.roomId))
+    .innerJoin(schema.workspace, eq(schema.workspace.id, schema.scheduledMeeting.workspaceId))
+    .where(eq(schema.scheduledMeeting.id, id));
+  return row ?? null;
+}
+
+/** Varsayılan toplantı süresi (takvim için) */
+export const DEFAULT_DURATION_MIN = 60;
+
+const icsDate = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/[,;]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");
+
+/** Takvim dosyası (.ics): 15 dakika önce hatırlatma içerir */
+export function buildIcs(m: { id: string; title: string; startsAt: Date; joinUrl: string; organizer: string }) {
+  const end = new Date(m.startsAt.getTime() + DEFAULT_DURATION_MIN * 60_000);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Toplanti//TR",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${m.id}@toplanti`,
+    `DTSTAMP:${icsDate(new Date())}`,
+    `DTSTART:${icsDate(m.startsAt)}`,
+    `DTEND:${icsDate(end)}`,
+    `SUMMARY:${icsText(m.title)}`,
+    `DESCRIPTION:${icsText(`${m.organizer}\nKatılmak için: ${m.joinUrl}`)}`,
+    `LOCATION:${icsText(m.joinUrl)}`,
+    `URL:${m.joinUrl}`,
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${icsText(`Toplantınız 15 dakika sonra: ${m.title}`)}`,
+    "TRIGGER:-PT15M",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return lines.join("\r\n") + "\r\n";
+}
+
+export function googleCalendarUrl(m: { title: string; startsAt: Date; joinUrl: string; organizer: string }) {
+  const end = new Date(m.startsAt.getTime() + DEFAULT_DURATION_MIN * 60_000);
+  const p = new URLSearchParams({
+    action: "TEMPLATE",
+    text: m.title,
+    dates: `${icsDate(m.startsAt)}/${icsDate(end)}`,
+    details: `${m.organizer}\nKatılmak için: ${m.joinUrl}`,
+    location: m.joinUrl,
+  });
+  return `https://calendar.google.com/calendar/render?${p}`;
+}

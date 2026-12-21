@@ -67,6 +67,20 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
       {!session.user.emailVerified && mailUiEnabled() && <VerifyEmailBanner email={session.user.email} />}
 
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
+        {upcoming
+          .filter((m) => m.startsAt.getTime() - Date.now() <= 15 * 60_000 && Date.now() - m.startsAt.getTime() <= 60 * 60_000)
+          .map((m) => {
+            const mins = Math.round((m.startsAt.getTime() - Date.now()) / 60_000);
+            return (
+              <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-5 py-4 ring-1 ring-amber-200" data-testid="soon-banner">
+                <p className="text-lg font-semibold text-amber-900">
+                  {mins > 0 ? `Toplantınız ${mins} dakika sonra: ` : "Toplantı saati geldi: "}
+                  {m.title}
+                </p>
+                <Link href={`/t/${m.roomCode}`} className="btn-primary">Toplantıya gir</Link>
+              </div>
+            );
+          })}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">{isPersonal ? "Kişisel alanım" : workspace.name}</h1>
@@ -143,8 +157,9 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
                       )}
                     </p>
                   </div>
-                  <div className="flex gap-2">
-                    <CopyButton text={`${base}/t/${m.roomCode}`} />
+                  <div className="flex flex-wrap gap-2">
+                    <Link href={`/davetiye/${m.id}`} className="btn-secondary" data-testid="invite-link">Davetiye ve takvim</Link>
+                    <CopyButton text={`${base}/davetiye/${m.id}`} />
                     <form action={deleteScheduledAction.bind(null, id, m.id)}>
                       <ConfirmButton className="btn-secondary text-red-600" message="Planlı toplantı silinsin mi?">Sil</ConfirmButton>
                     </form>
