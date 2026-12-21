@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
+import { COMPANY } from "@/lib/company";
 
 export const metadata = { title: "Gizlilik ve KVKK aydınlatma metni · Toplantı" };
 
@@ -13,7 +14,10 @@ export default function PrivacyPage() {
         </p>
 
         <Section title="1. Veri sorumlusu">
-          <p>Veri sorumlusu, isindijitali.com.tr alan adı altında Toplantı hizmetini sunan işletmedir. (Unvan, adres ve iletişim bilgileri eklenecektir.)</p>
+          <p>
+            Veri sorumlusu <b>{COMPANY.name}</b>&apos;dir. Adres: {COMPANY.address}. Vergi: {COMPANY.taxOffice} V.D. {COMPANY.taxNumber}. E-posta:{" "}
+            <a href={`mailto:${COMPANY.email}`} className="underline">{COMPANY.email}</a>
+          </p>
         </Section>
 
         <Section title="2. Hangi verileri işliyoruz?">

@@ -29,7 +29,8 @@ Sunucu Almanya'da (Contabo GmbH, AB). KVKK md. 9 (2024 değişikliği) uyarınca
 | Cloudflare, Inc. | DNS, SSL, saldırı koruması | Küresel (AB veri merkezleri dahil) |
 
 ## Yapılacaklar
-- [ ] Veri sorumlusunun unvanı, adresi, MERSİS no: `/gizlilik` ve `/iletisim` sayfaları
+- [x] Veri sorumlusunun unvanı, adresi, vergi bilgisi (`apps/web/src/lib/company.ts`)
+- [ ] MERSİS numarası (`company.ts` içine yazılınca sayfada görünür)
 - [ ] Avukat onayı (aydınlatma metni, kayıt bilgilendirmesi, kullanım koşulları)
 - [ ] VERBİS kaydı gerekip gerekmediğinin kontrolü
 - [ ] Kayıtlar ve bekleme odası verisi için otomatik silme süresi
