@@ -93,7 +93,7 @@ export function AuthForm({ mode, providers = [], canReset = false }: { mode: "lo
       </button>
       {mode === "register" && (
         <p className="text-xs text-slate-500">
-          Hesap oluşturarak <Link href="/gizlilik" className="underline">aydınlatma metnini</Link> okuduğunuzu kabul edersiniz.
+          Hesap oluşturarak <Link href="/kullanim-kosullari" className="underline">kullanım koşullarını</Link> kabul etmiş ve <Link href="/gizlilik" className="underline">aydınlatma metnini</Link> okumuş olursunuz.
         </p>
       )}
       <p className="text-center text-sm text-slate-600">

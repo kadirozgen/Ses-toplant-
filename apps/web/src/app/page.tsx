@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SiteFooter } from "@/components/SiteFooter";
 import { CalendarClock, Hand, Link2, Mic, MonitorUp, ShieldCheck, Smartphone, UserPlus, Users, Video } from "lucide-react";
 import { PLANS } from "@kobi/shared";
 import { Logo } from "@/components/Logo";
@@ -140,9 +141,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-white/5 py-10 text-center text-slate-500">
-        © {new Date().getFullYear()} Toplantı · <Link href="/gizlilik" className="underline hover:text-slate-300">Gizlilik ve KVKK</Link>
-      </footer>
+      <SiteFooter dark />
     </main>
   );
 }

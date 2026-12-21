@@ -1,22 +1,11 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { LegalPage, Section } from "@/components/LegalPage";
 
 export const metadata = { title: "Gizlilik ve KVKK aydınlatma metni · Toplantı" };
 
-const UPDATED = "21 Aralık 2026";
-
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-12">
-      <Logo />
-      <article className="card mt-8 space-y-6 leading-relaxed text-slate-700">
-        <header className="space-y-2">
-          <h1 className="text-2xl font-bold text-slate-900">Kişisel Verilerin Korunması Aydınlatma Metni</h1>
-          <p className="text-sm text-slate-500">Son güncelleme: {UPDATED}</p>
-          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-            Bu metin taslaktır. Yayından önce bir avukat tarafından gözden geçirilmelidir.
-          </p>
-        </header>
+    <LegalPage title="Kişisel Verilerin Korunması Aydınlatma Metni">
 
         <p>
           Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) 10. maddesi uyarınca, Toplantı hizmetini
@@ -90,7 +79,7 @@ export default function PrivacyPage() {
         <Section title="8. Çerezler">
           <p>
             Yalnızca oturumunuzu açık tutmak için zorunlu bir çerez kullanılır. Seçtiğiniz mikrofon ve yazdığınız ad,
-            bir sonraki girişte kolaylık olsun diye yalnızca kendi tarayıcınızda saklanır. Reklam ya da takip çerezi yoktur.
+            bir sonraki girişte kolaylık olsun diye yalnızca kendi tarayıcınızda saklanır. Reklam ya da takip çerezi yoktur. Tam liste: <Link href="/cerez-politikasi" className="underline">Çerez politikası</Link>.
           </p>
         </Section>
 
@@ -103,18 +92,8 @@ export default function PrivacyPage() {
             <li>Otomatik sistemlerle aleyhinize bir sonuç çıkarsa itiraz etmek,</li>
             <li>Kanuna aykırı işleme nedeniyle zarara uğrarsanız zararın giderilmesini istemek.</li>
           </ul>
-          <p>Başvurularınızı veri sorumlusunun iletişim adresine yazılı olarak iletebilirsiniz. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır.</p>
+          <p>Başvurularınızı <Link href="/iletisim" className="underline">İletişim ve künye</Link> sayfasındaki adrese yazılı olarak iletebilirsiniz. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır.</p>
         </Section>
-      </article>
-    </main>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-      {children}
-    </section>
+    </LegalPage>
   );
 }

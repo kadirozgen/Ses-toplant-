@@ -1,0 +1,25 @@
+import Link from "next/link";
+
+/** Her genel sayfanın altında: yasal sayfalar ve iletişim (AB ve KVKK beklentisi) */
+export const LEGAL_LINKS = [
+  { href: "/gizlilik", label: "Gizlilik ve KVKK" },
+  { href: "/cerez-politikasi", label: "Çerez politikası" },
+  { href: "/kullanim-kosullari", label: "Kullanım koşulları" },
+  { href: "/erisilebilirlik", label: "Erişilebilirlik" },
+  { href: "/iletisim", label: "İletişim ve künye" },
+] as const;
+
+export function SiteFooter({ dark = false }: { dark?: boolean }) {
+  return (
+    <footer className={`border-t py-8 text-center text-sm ${dark ? "border-white/5 text-slate-500" : "border-slate-200 text-slate-500"}`} data-testid="site-footer">
+      <nav aria-label="Yasal bağlantılar" className="flex flex-wrap justify-center gap-x-5 gap-y-2 px-4">
+        {LEGAL_LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className={`underline-offset-4 hover:underline ${dark ? "hover:text-slate-300" : "hover:text-slate-800"}`}>
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+      <p className="mt-3">© {new Date().getFullYear()} Toplantı · Veriler AB&apos;de (Almanya) işlenir.</p>
+    </footer>
+  );
+}
