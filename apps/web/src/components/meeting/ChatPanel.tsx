@@ -1,13 +1,16 @@
 "use client";
 import type { ReceivedChatMessage } from "@livekit/components-react";
 import { useEffect, useRef, useState } from "react";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 
 export function ChatPanel({
   messages,
   send,
   isSending,
   disabled = false,
+  shareUrl = null,
 }: {
+  shareUrl?: string | null;
   disabled?: boolean;
   messages: ReceivedChatMessage[];
   send: (text: string) => Promise<unknown>;
@@ -21,6 +24,11 @@ export function ChatPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {shareUrl && (
+        <div className="border-b border-line p-3">
+          <WhatsAppButton url={shareUrl} label="Toplantı linkini WhatsApp ile gönder" className="w-full text-sm" testId="chat-whatsapp" />
+        </div>
+      )}
       <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm" data-testid="chat-messages">
         {messages.length === 0 && <li className="text-slate-400">Henüz mesaj yok. Mesajlar kaydedilmez, yalnızca toplantı süresince görünür.</li>}
         {messages.map((m) => (

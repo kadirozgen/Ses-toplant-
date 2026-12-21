@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth";
 import * as ws from "@/lib/workspaces";
 import { Logo } from "@/components/Logo";
 import { CopyButton } from "@/components/CopyButton";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { VerifyEmailBanner } from "@/components/PasswordForms";
 import { ConfirmButton, ScheduleForm } from "@/components/ScheduleForm";
 import { mailUiEnabled } from "@/lib/mail";
@@ -113,7 +114,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
                       )}
                     </div>
                   </div>
-                  <LinkRow label="Misafir linki" hint="Hesap açmadan katılır" url={url} testId="room-url" reset={resetRoomLinkAction.bind(null, id, r.id, "guest")} />
+                  <LinkRow label="Misafir linki" hint="Hesap açmadan katılır" url={url} testId="room-url" share reset={resetRoomLinkAction.bind(null, id, r.id, "guest")} />
                   <form action={setRoomLobbyAction.bind(null, id, r.id, !r.lobby)} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
                     <p className="text-sm text-slate-700">
                       <b>Bekleme odası:</b> {r.lobby ? "Açık. Misafirler siz kabul edince girer, bir kez kabul edilen bir daha beklemez." : "Kapalı. Misafirler linkle doğrudan girer."}
@@ -160,6 +161,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
                   <div className="flex flex-wrap gap-2">
                     <Link href={`/davetiye/${m.id}`} className="btn-secondary" data-testid="invite-link">Davetiye ve takvim</Link>
                     <CopyButton text={`${base}/davetiye/${m.id}`} />
+                    <WhatsAppButton url={`${base}/davetiye/${m.id}`} message={`${m.title} toplantısına davetlisiniz (${formatTr(m.startsAt)}). Davetiye:`} testId="scheduled-whatsapp" />
                     <form action={deleteScheduledAction.bind(null, id, m.id)}>
                       <ConfirmButton className="btn-secondary text-red-600" message="Planlı toplantı silinsin mi?">Sil</ConfirmButton>
                     </form>
@@ -265,15 +267,16 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
   );
 }
 
-function LinkRow({ label, hint, url, testId, reset }: { label: string; hint: string; url: string; testId: string; reset: () => Promise<void> }) {
+function LinkRow({ label, hint, url, testId, reset, share = false }: { label: string; hint: string; url: string; testId: string; reset: () => Promise<void>; share?: boolean }) {
   return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
       <div className="min-w-0">
         <p className="text-xs font-medium text-slate-700">{label} <span className="font-normal text-slate-500">· {hint}</span></p>
         <p className="truncate font-mono text-xs text-slate-500" data-testid={testId}>{url}</p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <CopyButton text={url} />
+        {share && <WhatsAppButton url={url} label="WhatsApp" testId={`${testId}-whatsapp`} />}
         <form action={reset}>
           <button className="btn-secondary" type="submit" title="Eski link çalışmaz hale gelir">Yenile</button>
         </form>

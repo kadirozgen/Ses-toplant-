@@ -1,6 +1,7 @@
 "use client";
 import { Link2, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { useModerationContext } from "./ModerationContext";
 
 type Links = { guest: string; host: string | null };
@@ -122,6 +123,7 @@ function LinkBlock({ title, hint, url, testId, onReset }: { title: string; hint:
           <RefreshCw size={14} /> Yenile
         </button>
       </div>
+      <WhatsAppButton url={url} className="mt-2 w-full py-1.5 text-sm" testId={`${testId}-whatsapp`} />
     </div>
   );
 }

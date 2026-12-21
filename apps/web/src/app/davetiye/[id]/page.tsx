@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CalendarPlus, Download, LogIn } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { CopyButton } from "@/components/CopyButton";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { Reminder } from "@/components/Reminder";
 import { formatTr, getScheduledPublic, googleCalendarUrl } from "@/lib/meetings";
 import { siteOrigin } from "@/lib/origin";
@@ -42,7 +43,10 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
         <p className="text-sm text-slate-500">Takvime eklerseniz telefonunuz toplantıdan 15 dakika önce sizi uyarır.</p>
         <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
           <p className="min-w-0 truncate text-sm text-slate-600">Bu daveti başkalarına gönderin</p>
-          <CopyButton text={inviteUrl} />
+          <div className="flex flex-wrap gap-2">
+            <CopyButton text={inviteUrl} />
+            <WhatsAppButton url={inviteUrl} label="WhatsApp" message={`${m.title} toplantısına davetlisiniz (${formatTr(m.startsAt)}). Davetiye:`} testId="invite-whatsapp" />
+          </div>
         </div>
       </div>
     </main>

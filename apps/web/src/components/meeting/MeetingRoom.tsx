@@ -14,6 +14,7 @@ import { ConnectionState, Track } from "livekit-client";
 import { Lock, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ChatPanel } from "./ChatPanel";
+import { useGuestLink } from "./useGuestLink";
 import { ControlBar } from "./ControlBar";
 import { Countdown } from "./Countdown";
 import { HostMenu } from "./HostMenu";
@@ -45,6 +46,7 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
     if (window.innerWidth >= 1024) setPanel("people");
   }, []);
   const { chatMessages, send, isSending } = useChat();
+  const guestLink = useGuestLink(isHost);
   const [seen, setSeen] = useState(0);
 
   useEffect(() => {
@@ -151,7 +153,7 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
               <ParticipantList />
             </div>
             {panel === "docs" && <DocsPanel docs={docs} refresh={refreshDocs} isHost={isHost} />}
-            {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} disabled={!isHost && !settings.guestChat} />}
+            {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} disabled={!isHost && !settings.guestChat} shareUrl={guestLink} />}
           </aside>
         )}
       </div>
