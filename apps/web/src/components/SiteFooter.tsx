@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConsentSettingsLink } from "@/components/Analytics";
 
 /** Her genel sayfanın altında: yasal sayfalar ve iletişim (AB ve KVKK beklentisi) */
 export const LEGAL_LINKS = [
@@ -18,6 +19,9 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
             {l.label}
           </Link>
         ))}
+        {process.env.NEXT_PUBLIC_GA_ID && (
+          <ConsentSettingsLink className={`underline-offset-4 hover:underline ${dark ? "hover:text-slate-300" : "hover:text-slate-800"}`} />
+        )}
       </nav>
       <p className="mt-3">© {new Date().getFullYear()} Toplantı · Veriler AB&apos;de (Almanya) işlenir.</p>
     </footer>

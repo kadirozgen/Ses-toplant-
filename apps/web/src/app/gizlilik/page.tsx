@@ -83,7 +83,7 @@ export default function PrivacyPage() {
         <Section title="8. Çerezler">
           <p>
             Yalnızca oturumunuzu açık tutmak için zorunlu bir çerez kullanılır. Seçtiğiniz mikrofon ve yazdığınız ad,
-            bir sonraki girişte kolaylık olsun diye yalnızca kendi tarayıcınızda saklanır. Reklam ya da takip çerezi yoktur. Tam liste: <Link href="/cerez-politikasi" className="underline">Çerez politikası</Link>.
+            bir sonraki girişte kolaylık olsun diye yalnızca kendi tarayıcınızda saklanır. Reklam çerezi yoktur. Ziyaret istatistiği (Google Analytics) yalnızca çerez izni kutusunda &quot;Kabul et&quot; derseniz çalışır. Tam liste: <Link href="/cerez-politikasi" className="underline">Çerez politikası</Link>.
           </p>
         </Section>
 

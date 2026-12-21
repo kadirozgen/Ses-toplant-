@@ -4,6 +4,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) kuralına uya
 
 ## [Yayınlanmamış]
 ### Eklendi
+- Çerez izni kutusu: Google Analytics yalnız "Kabul et" denirse yüklenir; altbilgide "Çerez ayarları"; toplantı ve panel sayfalarında ölçüm yok
 - SEO ve GEO: sayfa başlıkları ve açıklamaları, paylaşım kartı görseli, schema.org verisi (kuruluş, uygulama, sık sorulanlar), llms.txt, yerel bilgi (Alanya); özel sayfalar arama motorlarına kapalı
 - Ana sayfa: toplantı ekranı önizlemesi, öne çıkanlar, yeni sık sorulanlar, son çağrı bölümü
 - E-posta (Gmail) ile şifremi unuttum ve e-posta doğrulama açıldı

@@ -57,3 +57,30 @@ test("SEO: toplantı ve panel sayfaları arama motorlarına kapalı", async ({ b
   await host.page.goto(host.roomPath);
   expect(await host.page.locator('meta[name="robots"]').getAttribute("content")).toContain("noindex");
 });
+
+test("çerez izni: Analytics yalnız Kabul edilince yüklenir, Reddet'te hiç yüklenmez; toplantı sayfasında kutu çıkmaz", async ({ browser }) => {
+  const empty = { cookies: [], origins: [] };
+  const ctx = await browser.newContext({ storageState: empty });
+  const page = await ctx.newPage();
+  await page.route("**/googletagmanager.com/**", (r) => r.fulfill({ status: 200, body: "" }));
+  await page.goto("/");
+  await expect(page.getByTestId("cookie-consent")).toBeVisible();
+  await page.getByTestId("consent-deny").click();
+  await expect(page.getByTestId("cookie-consent")).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId("cookie-consent")).toBeHidden();
+  expect(await page.locator('script[src*="googletagmanager"]').count()).toBe(0);
+
+  // Altbilgiden yeniden açılır, kabul edilince yüklenir
+  await page.getByRole("button", { name: "Çerez ayarları" }).click();
+  await page.getByTestId("consent-accept").click();
+  await expect(page.locator('script[src*="googletagmanager"]')).toHaveCount(1);
+
+  // Toplantı sayfasında kutu ve ölçüm yok
+  const fresh = await browser.newContext({ storageState: empty });
+  const host = await newUserWithWorkspace(browser, "Cerez Sahibi", "Çerez A.Ş.");
+  const g = await fresh.newPage();
+  await g.goto(host.roomPath);
+  await expect(g.getByLabel("Adınız")).toBeVisible();
+  await expect(g.getByTestId("cookie-consent")).toHaveCount(0);
+});

@@ -29,6 +29,8 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         NEXT_PUBLIC_LIVEKIT_URL: wss://${LIVEKIT_DOMAIN}
+        NEXT_PUBLIC_GA_ID: ${GA_ID:-}
+        NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://toplanti:${POSTGRES_PASSWORD}@postgres:5432/toplanti

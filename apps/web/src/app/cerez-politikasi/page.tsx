@@ -9,16 +9,32 @@ const ITEMS = [
   { name: "toplanti:mic", kind: "Tarayıcı belleği", why: "Seçtiğiniz mikrofon hatırlansın.", time: "Siz silene kadar" },
   { name: "toplanti:passes", kind: "Tarayıcı belleği", why: "Moderatör sizi bir kez içeri aldıysa bekleme odasında tekrar beklemeyin.", time: "Siz silene kadar" },
   { name: "toplanti:install-dismissed", kind: "Tarayıcı belleği", why: "\"Uygulamayı yükle\" uyarısını kapattıysanız 7 gün tekrar göstermemek için.", time: "7 gün" },
+  { name: "toplanti:cookie-consent", kind: "Tarayıcı belleği", why: "Çerez izni kutusunda verdiğiniz cevabı hatırlar.", time: "Siz silene kadar" },
+];
+
+const ANALYTICS = [
+  { name: "_ga, _ga_*", kind: "Çerez (izne bağlı)", why: "Google Analytics: sayfaların kaç kez ziyaret edildiğini ölçer. IP adresi kısaltılır, reklam için kullanılmaz.", time: "En fazla 2 yıl" },
 ];
 
 export default function CookiePage() {
+  const analytics = !!process.env.NEXT_PUBLIC_GA_ID;
+  const rows = analytics ? [...ITEMS, ...ANALYTICS] : ITEMS;
   return (
     <LegalPage title="Çerez politikası">
-      <p>
-        Toplantı yalnızca hizmetin çalışması için <b>zorunlu</b> çerez ve tarayıcı belleği kullanır. Reklam, analiz ya da takip
-        çerezi <b>yoktur</b>; bu yüzden size çerez onayı sorulmaz (AB ePrivacy Yönergesi md. 5/3 ve KVKK Kurulu çerez rehberi:
-        zorunlu çerezler için açık rıza gerekmez).
-      </p>
+      {analytics ? (
+        <p>
+          Toplantı, hizmetin çalışması için <b>zorunlu</b> çerezler ve tarayıcı belleği kullanır; bunlar için izin gerekmez.
+          Ziyaret sayısını ölçmek için Google Analytics çerezleri ise <b>yalnızca siz &quot;Kabul et&quot; derseniz</b> kullanılır
+          (KVKK Kurulu çerez rehberi ve AB ePrivacy Yönergesi md. 5/3). Reklam ya da takip çerezi yoktur. Toplantı ve panel
+          sayfalarında hiç ölçüm yapılmaz. Kararınızı sayfanın altındaki &quot;Çerez ayarları&quot; ile istediğiniz zaman değiştirebilirsiniz.
+        </p>
+      ) : (
+        <p>
+          Toplantı yalnızca hizmetin çalışması için <b>zorunlu</b> çerez ve tarayıcı belleği kullanır. Reklam, analiz ya da takip
+          çerezi <b>yoktur</b>; bu yüzden size çerez onayı sorulmaz (AB ePrivacy Yönergesi md. 5/3 ve KVKK Kurulu çerez rehberi:
+          zorunlu çerezler için açık rıza gerekmez).
+        </p>
+      )}
 
       <Section title="Kullandıklarımız">
         <div className="overflow-x-auto">
@@ -32,7 +48,7 @@ export default function CookiePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {ITEMS.map((i) => (
+              {rows.map((i) => (
                 <tr key={i.name}>
                   <td className="py-2 pr-3 font-mono text-xs">{i.name}</td>
                   <td className="py-2 pr-3">{i.kind}</td>
@@ -46,7 +62,12 @@ export default function CookiePage() {
       </Section>
 
       <Section title="Üçüncü taraflar">
-        <p>Sayfalarımızda dışarıdan yüklenen reklam, sosyal medya ya da istatistik kodu yoktur. Site, güvenlik ve hız için Cloudflare üzerinden sunulur; Cloudflare saldırı önleme amacıyla teknik bir çerez koyabilir.</p>
+        {analytics ? (
+          <p>İzin verirseniz Google Analytics (Google Ireland Ltd. / Google LLC) kodu yüklenir; ölçüm verileri yurt dışındaki Google sunucularına aktarılabilir. Reklam ve sosyal medya kodu yoktur.</p>
+        ) : (
+          <p>Sayfalarımızda dışarıdan yüklenen reklam, sosyal medya ya da istatistik kodu yoktur.</p>
+        )}
+        <p>Site, güvenlik ve hız için Cloudflare üzerinden sunulur; Cloudflare saldırı önleme amacıyla teknik bir çerez koyabilir.</p>
       </Section>
 
       <Section title="Nasıl silerim?">

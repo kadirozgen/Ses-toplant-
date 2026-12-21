@@ -27,6 +27,7 @@ jobs:
       RECORDINGS_DIR: /tmp/rec
       EGRESS_OUT_DIR: /out
       MAIL_DEV_OUTBOX: "1"
+      NEXT_PUBLIC_GA_ID: G-TEST000000
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

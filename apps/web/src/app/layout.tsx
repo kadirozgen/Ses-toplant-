@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { Analytics } from "@/components/Analytics";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { COMPANY } from "@/lib/company";
 
@@ -27,6 +28,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   formatDetection: { telephone: false },
   // Yerel arama (GEO): hizmet sağlayıcının bulunduğu yer
+  // Google Search Console doğrulaması (kurulumda GOOGLE_SITE_VERIFICATION ile verilir)
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : undefined,
   other: { "geo.region": "TR-07", "geo.placename": "Alanya, Antalya", "content-language": "tr" },
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "black-translucent" },
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
@@ -40,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <InstallPrompt />
         {children}
+        <Analytics id={process.env.NEXT_PUBLIC_GA_ID ?? ""} />
       </body>
     </html>
   );

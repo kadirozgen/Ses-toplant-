@@ -15,6 +15,7 @@ Bu belge, KVKK md. 16 (VERBİS) ve GDPR md. 30 (işleme faaliyetleri kaydı) iç
 | Sohbet mesajları | Katılımcılar | LiveKit (yalnız aktarım) | Toplantı | Sözleşmenin ifası | **Saklanmaz** |
 | Toplantı kaydı (MP4) | Katılımcılar | `recordings` birimi | Moderatörün isteği | Açık bilgilendirme + meşru menfaat (avukat görüşü alınmalı) | Alan silene kadar |
 | Odaya bırakılan belgeler | Moderatör | `room_document` + dosya | Toplantı | Sözleşmenin ifası | Moderatör silene kadar |
+| Ziyaret istatistiği (_ga çerezleri) | Ziyaretçi, izin verirse | Google Analytics | Siteyi geliştirmek | Açık rıza (çerez izni kutusu) | En fazla 2 yıl |
 | Planlı toplantı | Üyeler | `scheduled_meeting` | Davet ve otomatik kayıt | Sözleşmenin ifası | Silinene kadar |
 
 ## Yurt dışı aktarım
@@ -27,6 +28,8 @@ Sunucu Almanya'da (Contabo GmbH, AB). KVKK md. 9 (2024 değişikliği) uyarınca
 |---|---|---|
 | Contabo GmbH | Sunucu barındırma | Almanya |
 | Cloudflare, Inc. | DNS, SSL, saldırı koruması | Küresel (AB veri merkezleri dahil) |
+| Google (Analytics) | Ziyaret istatistiği, yalnız çerez izni verilirse; toplantı ve panel sayfalarında yok | ABD/AB |
+| Google (Gmail SMTP) | Şifre sıfırlama ve doğrulama e-postası | ABD/AB |
 
 ## Yapılacaklar
 - [x] Veri sorumlusunun unvanı, adresi, vergi bilgisi (`apps/web/src/lib/company.ts`)

@@ -13,6 +13,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     permissions: ["microphone"],
+    // Çerez izni kutusu testlerde tıklamaları örtmesin (kutunun kendi testi temiz bağlamla çalışır)
+    storageState: { cookies: [], origins: [{ origin: baseURL, localStorage: [{ name: "toplanti:cookie-consent", value: "denied" }] }] },
   },
   projects: [
     {
