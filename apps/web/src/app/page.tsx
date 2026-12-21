@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Hand, Link2, Mic, MonitorUp, ShieldCheck, Smartphone, UserPlus, Users } from "lucide-react";
+import { CalendarClock, Hand, Link2, Mic, MonitorUp, ShieldCheck, Smartphone, UserPlus, Users, Video } from "lucide-react";
 import { PLANS } from "@kobi/shared";
 import { Logo } from "@/components/Logo";
 import { JoinByCode } from "@/components/JoinByCode";
@@ -14,7 +14,9 @@ const features = [
   { icon: Smartphone, title: "Telefondan da olur", text: "Bilgisayar, telefon ya da tablet. Sadece tarayıcı yeterli." },
   { icon: MonitorUp, title: "Ekranınızı gösterin", text: "Bilgisayardan ekranınızı paylaşın, herkes telefondan bile görsün." },
   { icon: Hand, title: "Söz sırası", text: "Konuşmak isteyen “Söz iste” der, siz söz verirsiniz. Karışıklık olmaz." },
-  { icon: ShieldCheck, title: "Kontrol sizde", text: "Herkesin sesini kapatın, kapıyı kilitleyin, istemediğiniz kişiyi çıkarın." },
+  { icon: ShieldCheck, title: "Kontrol sizde", text: "Misafirler kapıda bekler, siz kabul edersiniz. Sesi ve kamerayı kapatın, istemediğinizi çıkarın." },
+  { icon: Video, title: "Görüntülü görüşme", text: "İsteyen kamerasını açar. Moderatör her kamerayı kapatabilir." },
+  { icon: CalendarClock, title: "Planlı toplantı ve kayıt", text: "Tarih verin, davetiye gönderin. Saatinde kayıt kendiliğinden başlasın." },
 ];
 
 const faq = [
@@ -40,13 +42,13 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-6xl gap-10 px-5 pb-20 pt-8 md:grid-cols-[1.1fr_1fr] md:items-center md:pt-16">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/5 px-4 py-1.5 text-sm text-brand-400 ring-1 ring-white/10">
-              <span className="h-2 w-2 rounded-full bg-brand-400" /> Kurulum yok, uygulama yok
+              <span className="h-2 w-2 rounded-full bg-brand-400" /> İndirmeden de çalışır
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-tight text-white md:text-6xl">
               Toplantı yapmak <span className="text-brand-400">bu kadar kolay</span>
             </h1>
             <p className="mt-5 max-w-xl text-xl leading-relaxed text-slate-300">
-              Linki gönderin, herkes tek tıkla girsin. Sesli konuşun, ekranınızı gösterin.
+              Linki gönderin, herkes tek tıkla girsin. Sesli ya da görüntülü konuşun, ekranınızı ve belgelerinizi gösterin.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/kayit" className="btn-primary px-8 py-4 text-lg">Ücretsiz toplantı aç</Link>
@@ -114,7 +116,7 @@ export default function Home() {
                   <li>✓ {p.maxMeetingMinutes ? `${p.maxMeetingMinutes} dakikaya kadar toplantı` : "Süre sınırı yok"}</li>
                   <li>✓ Toplantıda {p.maxParticipants} kişiye kadar</li>
                   <li>✓ {p.maxMembers ? `${p.maxMembers} ekip üyesi` : "Sınırsız ekip üyesi"}</li>
-                  <li>✓ Ekran paylaşımı, sohbet, söz sırası</li>
+                  <li>✓ Kamera, ekran paylaşımı, sohbet, söz sırası</li>
                 </ul>
                 {!premium && <Link href="/kayit" className="btn-primary mt-8 w-full py-3.5 text-lg">Ücretsiz başla</Link>}
               </div>

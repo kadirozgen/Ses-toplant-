@@ -21,7 +21,7 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
 
   return (
     <main className="mx-auto max-w-lg px-5 py-10">
-      <Link href="/"><Logo /></Link>
+      <Logo />
       <div className="card mt-6 space-y-5">
         <div>
           <p className="text-slate-500">Toplantı daveti · {organizer}</p>

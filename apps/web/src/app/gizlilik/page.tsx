@@ -8,7 +8,7 @@ const UPDATED = "21 Aralık 2026";
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 py-12">
-      <Link href="/"><Logo /></Link>
+      <Logo />
       <article className="card mt-8 space-y-6 leading-relaxed text-slate-700">
         <header className="space-y-2">
           <h1 className="text-2xl font-bold text-slate-900">Kişisel Verilerin Korunması Aydınlatma Metni</h1>
