@@ -9,13 +9,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const next = useRef(1);
   const push = useCallback((t: Omit<Toast, "id">) => {
     const id = next.current++;
-    setToasts((list) => [...list.slice(-3), { ...t, id }]);
+    setToasts((list) => [...list.slice(-2), { ...t, id }]);
     setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), t.action ? 9000 : 4000);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed left-1/2 top-16 z-50 flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2" aria-live="polite" role="status">
+      <div className="pointer-events-none fixed bottom-28 left-3 z-50 flex w-[min(92vw,340px)] flex-col justify-end gap-2 sm:left-4" aria-live="polite" role="status">
         {toasts.map((t) => (
           <div
             key={t.id}

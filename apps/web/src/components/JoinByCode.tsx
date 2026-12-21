@@ -19,13 +19,13 @@ export function JoinByCode() {
     >
       <div className="flex flex-col gap-2 sm:flex-row">
       <input
-        className="input bg-ink-900 text-white border-ink-700 placeholder:text-slate-500"
+        className="input border-white/10 bg-surface-0 py-3.5 text-lg text-white placeholder:text-slate-500"
         placeholder="abc-defg-hjk ya da link"
         value={value}
         onChange={(e) => { setValue(e.target.value); setError(""); }}
         aria-label="Toplantı kodu ya da linki"
       />
-      <button className="btn-primary shrink-0" type="submit">Katıl</button>
+      <button className="btn-primary shrink-0 px-8 py-3.5 text-lg" type="submit">Katıl</button>
       </div>
       {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
     </form>
