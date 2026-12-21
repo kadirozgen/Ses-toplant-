@@ -16,7 +16,19 @@ type Phase =
 
 const NAME_KEY = "toplanti:name";
 
-export function Meeting({ code, title, defaultName, signedIn }: { code: string; title: string; defaultName: string; signedIn: boolean }) {
+export function Meeting({
+  code,
+  title,
+  defaultName,
+  signedIn,
+  moderatorKey,
+}: {
+  code: string;
+  title: string;
+  defaultName: string;
+  signedIn: boolean;
+  moderatorKey?: string;
+}) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [name, setName] = useState(defaultName);
   const [error, setError] = useState("");
@@ -43,7 +55,7 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
     const res = await fetch(`/api/rooms/${code}/join`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: name.trim() }),
+      body: JSON.stringify({ name: name.trim(), moderatorKey }),
     }).catch(() => null);
     if (!res) {
       setError("Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.");
@@ -76,6 +88,7 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
           code={code}
           title={j.roomTitle}
           role={j.role}
+          moderatorKey={moderatorKey}
           endsAt={j.endsAt}
           micError={micError}
           onTimeUp={() => setPhase({ kind: "left", timeUp: true })}
@@ -105,7 +118,7 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
 
   return (
     <Shell title={title}>
-      <h1 className="text-xl font-bold">Toplantıya katıl</h1>
+      <h1 className="text-xl font-bold">{moderatorKey ? "Toplantıya moderatör olarak katıl" : "Toplantıya katıl"}</h1>
       <p className="mt-1 text-sm text-slate-600">Mikrofon izni istenecek. Kamera kullanılmaz.</p>
       <form
         className="mt-5 space-y-4"

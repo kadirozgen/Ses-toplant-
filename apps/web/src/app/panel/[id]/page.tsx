@@ -6,7 +6,15 @@ import { getSession } from "@/lib/auth";
 import * as ws from "@/lib/workspaces";
 import { Logo } from "@/components/Logo";
 import { CopyButton } from "@/components/CopyButton";
-import { createRoomAction, deleteRoomAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
+import {
+  createRoomAction,
+  deleteRoomAction,
+  removeMemberAction,
+  resetHostKeyAction,
+  resetInviteAction,
+  resetRoomCodeAction,
+  signOutAction,
+} from "../actions";
 
 async function origin() {
   const h = await headers();
@@ -31,6 +39,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
   if (!workspace) notFound();
   const base = await origin();
   const isOwner = membership.role === "owner";
+  const isPersonal = workspace.kind === "personal";
   const limits = planLimits(workspace.plan);
   const inviteUrl = `${base}/davet/${workspace.inviteToken}`;
   const memberLimitReached = limits.maxMembers != null && members.length >= limits.maxMembers;
@@ -63,7 +72,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
           <div>
             <h1 className="text-2xl font-bold">{workspace.name}</h1>
             <p className="text-sm text-slate-600">
-              Plan: <span className="font-medium">{PLANS[workspace.plan === "premium" ? "premium" : "free"].name}</span>
+              {isPersonal ? "Bireysel hesap · " : ""}Plan: <span className="font-medium">{PLANS[workspace.plan === "premium" ? "premium" : "free"].name}</span>
               {" · "}toplantı başına {limits.maxParticipants} kişi
               {limits.maxMeetingMinutes ? `, ${limits.maxMeetingMinutes} dakika` : ", süre sınırı yok"}
             </p>
@@ -73,25 +82,43 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
 
         <section className="card">
           <h2 className="text-lg font-semibold">Toplantı odaları</h2>
-          <p className="text-sm text-slate-600">Her odanın linki kalıcıdır. Linki paylaşın, misafirler hesap açmadan katılabilir.</p>
+          <p className="text-sm text-slate-600">
+            Her odanın iki linki var. <strong>Misafir linki</strong> ile hesap açmadan katılınır.{" "}
+            <strong>Moderatör linki</strong> ile gelen kişi hesabı olmasa da moderatör olur: başkalarını sessize alabilir ve çıkarabilir.
+            Linkler siz değiştirene kadar geçerli kalır.
+          </p>
           <ul className="mt-4 divide-y divide-slate-100" data-testid="room-list">
             {rooms.map((r) => {
               const url = `${base}/t/${r.code}`;
+              const hostUrl = `${url}?m=${r.hostKey}`;
               return (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
+                <li key={r.id} className="space-y-3 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="font-medium">{r.name}</p>
-                    <p className="truncate font-mono text-xs text-slate-500" data-testid="room-url">{url}</p>
+                    <div className="flex gap-2">
+                      <Link href={`/t/${r.code}`} className="btn-primary">Başlat</Link>
+                      {isOwner && rooms.length > 1 && (
+                        <form action={deleteRoomAction.bind(null, id, r.id)}>
+                          <button className="btn-secondary text-red-600" type="submit" aria-label={`${r.name} odasını sil`}>Sil</button>
+                        </form>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <CopyButton text={url} />
-                    <Link href={`/t/${r.code}`} className="btn-primary">Başlat</Link>
-                    {isOwner && rooms.length > 1 && (
-                      <form action={deleteRoomAction.bind(null, id, r.id)}>
-                        <button className="btn-secondary text-red-600" type="submit" aria-label={`${r.name} odasını sil`}>Sil</button>
-                      </form>
-                    )}
-                  </div>
+                  <LinkRow
+                    label="Misafir linki"
+                    url={url}
+                    testId="room-url"
+                    resetAction={resetRoomCodeAction.bind(null, id, r.id)}
+                    resetLabel={`${r.name} misafir linkini değiştir`}
+                  />
+                  <LinkRow
+                    label="Moderatör linki"
+                    url={hostUrl}
+                    testId="host-url"
+                    resetAction={resetHostKeyAction.bind(null, id, r.id)}
+                    resetLabel={`${r.name} moderatör linkini değiştir`}
+                    warn="Yalnızca güvendiğiniz kişilerle paylaşın."
+                  />
                 </li>
               );
             })}
@@ -102,6 +129,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
           </form>
         </section>
 
+        {!isPersonal && (
         <section className="card">
           <h2 className="text-lg font-semibold">Ekip</h2>
           <p className="text-sm text-slate-600">
@@ -142,7 +170,35 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
             </div>
           )}
         </section>
+        )}
       </main>
+    </div>
+  );
+}
+
+function LinkRow(props: {
+  label: string;
+  url: string;
+  testId: string;
+  resetAction: () => Promise<void>;
+  resetLabel: string;
+  warn?: string;
+}) {
+  return (
+    <div className="rounded-lg bg-slate-50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium">
+          {props.label}
+          {props.warn && <span className="ml-2 font-normal text-xs text-amber-700">{props.warn}</span>}
+        </p>
+        <div className="flex gap-2">
+          <CopyButton text={props.url} />
+          <form action={props.resetAction}>
+            <button className="btn-secondary" type="submit" aria-label={props.resetLabel}>Değiştir</button>
+          </form>
+        </div>
+      </div>
+      <p className="mt-1 break-all font-mono text-xs text-slate-500" data-testid={props.testId}>{props.url}</p>
     </div>
   );
 }

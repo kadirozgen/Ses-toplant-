@@ -8,7 +8,7 @@ const { workspace, workspaceMember, room, user } = schema;
 
 export async function listWorkspacesForUser(userId: string) {
   return db
-    .select({ id: workspace.id, name: workspace.name, plan: workspace.plan, role: workspaceMember.role })
+    .select({ id: workspace.id, name: workspace.name, plan: workspace.plan, kind: workspace.kind, role: workspaceMember.role })
     .from(workspaceMember)
     .innerJoin(workspace, eq(workspace.id, workspaceMember.workspaceId))
     .where(eq(workspaceMember.userId, userId))
@@ -28,12 +28,21 @@ export async function getWorkspace(workspaceId: string) {
   return row ?? null;
 }
 
-export async function createWorkspace(ownerId: string, name: string) {
+export type WorkspaceKind = "company" | "personal";
+
+export async function createWorkspace(ownerId: string, name: string, kind: WorkspaceKind = "company") {
   const id = newId();
   await db.transaction(async (tx) => {
-    await tx.insert(workspace).values({ id, name, ownerId, inviteToken: newToken() });
+    await tx.insert(workspace).values({ id, name, kind, ownerId, inviteToken: newToken() });
     await tx.insert(workspaceMember).values({ workspaceId: id, userId: ownerId, role: "owner" });
-    await tx.insert(room).values({ id: newId(), workspaceId: id, name: "Genel toplantı", code: generateRoomCode(), createdBy: ownerId });
+    await tx.insert(room).values({
+      id: newId(),
+      workspaceId: id,
+      name: kind === "personal" ? "Toplantım" : "Genel toplantı",
+      code: generateRoomCode(),
+      hostKey: newToken(),
+      createdBy: ownerId,
+    });
   });
   return id;
 }
@@ -57,7 +66,7 @@ export async function createRoom(workspaceId: string, userId: string, name: stri
     const code = generateRoomCode();
     const inserted = await db
       .insert(room)
-      .values({ id: newId(), workspaceId, name, code, createdBy: userId })
+      .values({ id: newId(), workspaceId, name, code, hostKey: newToken(), createdBy: userId })
       .onConflictDoNothing()
       .returning({ code: room.code });
     if (inserted.length) return inserted[0].code;
@@ -71,11 +80,41 @@ export async function deleteRoom(workspaceId: string, roomId: string) {
 
 export async function findRoomByCode(code: string) {
   const [row] = await db
-    .select({ id: room.id, name: room.name, code: room.code, workspaceId: room.workspaceId, plan: workspace.plan, workspaceName: workspace.name })
+    .select({
+      id: room.id,
+      name: room.name,
+      code: room.code,
+      hostKey: room.hostKey,
+      workspaceId: room.workspaceId,
+      plan: workspace.plan,
+      workspaceName: workspace.name,
+    })
     .from(room)
     .innerJoin(workspace, eq(workspace.id, room.workspaceId))
     .where(eq(room.code, code));
   return row ?? null;
+}
+
+/** Misafir linkini değiştirir: eski /t/<kod> linki çalışmaz olur. */
+export async function resetRoomCode(workspaceId: string, roomId: string) {
+  for (let i = 0; i < 5; i++) {
+    const updated = await db
+      .update(room)
+      .set({ code: generateRoomCode() })
+      .where(and(eq(room.id, roomId), eq(room.workspaceId, workspaceId)))
+      .returning({ code: room.code })
+      .catch(() => []);
+    if (updated.length) return updated[0].code;
+  }
+  throw new Error("Oda kodu üretilemedi");
+}
+
+/** Moderatör linkini değiştirir: eski moderatör linki misafir linki gibi davranır. */
+export async function resetHostKey(workspaceId: string, roomId: string) {
+  await db
+    .update(room)
+    .set({ hostKey: newToken() })
+    .where(and(eq(room.id, roomId), eq(room.workspaceId, workspaceId)));
 }
 
 export async function findWorkspaceByInvite(token: string) {

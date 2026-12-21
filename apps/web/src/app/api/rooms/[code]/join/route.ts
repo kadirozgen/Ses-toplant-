@@ -4,7 +4,7 @@ import { isRoomCode } from "@kobi/shared";
 import { auth } from "@/lib/auth";
 import { joinRoom } from "@/lib/join";
 
-const Body = z.object({ name: z.string().max(50).optional() });
+const Body = z.object({ name: z.string().max(50).optional(), moderatorKey: z.string().max(100).optional() });
 
 /** Web ve mobil uygulama buradan oda token'ı alır. Misafirler hesap olmadan girebilir. */
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
@@ -18,6 +18,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const result = await joinRoom({
     code,
     displayName: parsed.data.name,
+    moderatorKey: parsed.data.moderatorKey,
     user: session ? { id: session.user.id, name: session.user.name } : null,
   });
   return NextResponse.json(result.data, { status: result.ok ? 200 : result.status });

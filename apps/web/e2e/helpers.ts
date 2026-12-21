@@ -28,7 +28,7 @@ export async function newUserWithWorkspace(browser: Browser, name = "Kadir Test"
   await register(page, name);
   await expect(page.getByRole("heading", { name: "Şirketini oluştur" })).toBeVisible();
   await page.getByLabel("Şirket adı").fill(company);
-  await page.getByRole("button", { name: "Oluştur" }).click();
+  await page.getByRole("button", { name: "Şirketi oluştur" }).click();
   await expect(page.getByRole("heading", { name: company })).toBeVisible();
   const roomUrl = (await page.getByTestId("room-url").first().textContent())!.trim();
   return { ctx, page, roomUrl, roomPath: new URL(roomUrl).pathname };

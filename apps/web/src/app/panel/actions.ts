@@ -24,8 +24,38 @@ const Name = z.string().trim().min(2, "En az 2 karakter").max(60);
 export async function createWorkspaceAction(form: FormData) {
   const user = await requireUser();
   const name = Name.parse(form.get("name"));
-  const id = await ws.createWorkspace(user.id, name);
+  const id = await ws.createWorkspace(user.id, name, "company");
   redirect(`/panel/${id}`);
+}
+
+/** Şirketi olmayanlar için: kişinin kendi adına tek kişilik alan. */
+export async function createPersonalWorkspaceAction() {
+  const user = await requireUser();
+  const existing = (await ws.listWorkspacesForUser(user.id)).find((w) => w.kind === "personal" && w.role === "owner");
+  if (existing) redirect(`/panel/${existing.id}`);
+  const name = (user.name || "Kişisel").trim().slice(0, 60) || "Kişisel";
+  const id = await ws.createWorkspace(user.id, name, "personal");
+  redirect(`/panel/${id}`);
+}
+
+async function requireMember(workspaceId: string) {
+  const user = await requireUser();
+  if (!(await ws.getMembership(workspaceId, user.id))) throw new Error("Yetkiniz yok");
+  return user;
+}
+
+/** Moderatör (ekip üyesi) misafir linkini değiştirebilir. */
+export async function resetRoomCodeAction(workspaceId: string, roomId: string) {
+  await requireMember(workspaceId);
+  await ws.resetRoomCode(workspaceId, roomId);
+  revalidatePath(`/panel/${workspaceId}`);
+}
+
+/** Moderatör (ekip üyesi) moderatör linkini değiştirebilir. */
+export async function resetHostKeyAction(workspaceId: string, roomId: string) {
+  await requireMember(workspaceId);
+  await ws.resetHostKey(workspaceId, roomId);
+  revalidatePath(`/panel/${workspaceId}`);
 }
 
 export async function createRoomAction(workspaceId: string, form: FormData) {

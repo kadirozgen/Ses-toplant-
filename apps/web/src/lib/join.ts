@@ -1,12 +1,26 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { checkJoin, planLimits, type JoinErrorResponse, type JoinResponse, type ParticipantRole } from "@kobi/shared";
 import { createJoinToken, livekitPublicUrl, livekitRoomName, roomService } from "./livekit";
 import { findRoomByCode, getMembership } from "./workspaces";
 
 export type JoinResult = { ok: true; data: JoinResponse } | { ok: false; status: number; data: JoinErrorResponse };
 
-export async function joinRoom(opts: { code: string; displayName?: string; user?: { id: string; name: string } | null }): Promise<JoinResult> {
+/** Moderatör linkindeki anahtar odanın güncel anahtarıyla eşleşiyor mu? */
+export function isValidHostKey(expected: string, given: string | null | undefined): boolean {
+  if (!given) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(given);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function joinRoom(opts: {
+  code: string;
+  displayName?: string;
+  user?: { id: string; name: string } | null;
+  /** Moderatör linkinden gelen anahtar (?m=...) */
+  moderatorKey?: string | null;
+}): Promise<JoinResult> {
   const found = await findRoomByCode(opts.code);
   if (!found) return { ok: false, status: 404, data: { code: "not_found", error: "Toplantı bulunamadı" } };
 
@@ -22,6 +36,11 @@ export async function joinRoom(opts: { code: string; displayName?: string; user?
       // Aynı kişi ikinci sekmeden girerse eski bağlantı düşer; kimlik sabit kalır
       identity = `u_${opts.user.id}`;
     }
+  }
+  if (role === "guest" && isValidHostKey(found.hostKey, opts.moderatorKey)) {
+    // Moderatör linkiyle gelen: hesabı olmasa da moderatördür
+    role = "host";
+    identity = opts.user ? `u_${opts.user.id}` : `m_${randomBytes(6).toString("hex")}`;
   }
 
   const rs = roomService();

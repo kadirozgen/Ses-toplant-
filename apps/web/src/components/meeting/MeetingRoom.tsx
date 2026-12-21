@@ -25,6 +25,7 @@ export function MeetingRoom(props: {
   code: string;
   title: string;
   role: ParticipantRole;
+  moderatorKey?: string;
   endsAt: number | null;
   micError: string;
   onTimeUp: () => void;
@@ -108,7 +109,7 @@ export function MeetingRoom(props: {
               <button className="px-3 text-slate-400 lg:hidden" onClick={() => setPanel(null)} aria-label="Paneli kapat">✕</button>
             </div>
             <div className={panel === "people" ? "min-h-0 flex-1 overflow-y-auto" : "hidden"}>
-              <ParticipantList code={props.code} isHost={props.role === "host"} />
+              <ParticipantList code={props.code} isHost={props.role === "host"} moderatorKey={props.moderatorKey} />
             </div>
             {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} />}
           </aside>

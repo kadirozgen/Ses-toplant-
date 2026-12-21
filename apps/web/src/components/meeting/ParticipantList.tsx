@@ -4,19 +4,19 @@ import { Track, type Participant } from "livekit-client";
 import { useState } from "react";
 import { initials, roleOf } from "./util";
 
-export function ParticipantList({ code, isHost }: { code: string; isHost: boolean }) {
+export function ParticipantList({ code, isHost, moderatorKey }: { code: string; isHost: boolean; moderatorKey?: string }) {
   const participants = useParticipants();
   // El kaldıranlar üstte
   return (
     <ul className="divide-y divide-ink-700" data-testid="participant-list">
       {participants.map((p) => (
-        <Row key={p.identity} participant={p} code={code} isHost={isHost} />
+        <Row key={p.identity} participant={p} code={code} isHost={isHost} moderatorKey={moderatorKey} />
       ))}
     </ul>
   );
 }
 
-function Row({ participant, code, isHost }: { participant: Participant; code: string; isHost: boolean }) {
+function Row({ participant, code, isHost, moderatorKey }: { participant: Participant; code: string; isHost: boolean; moderatorKey?: string }) {
   const speaking = useIsSpeaking(participant);
   const micMuted = useIsMuted({ participant, source: Track.Source.Microphone });
   const sharing = !!participant.getTrackPublication(Track.Source.ScreenShare);
@@ -30,7 +30,7 @@ function Row({ participant, code, isHost }: { participant: Participant; code: st
     await fetch(`/api/rooms/${code}/moderate`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action, identity: participant.identity }),
+      body: JSON.stringify({ action, identity: participant.identity, moderatorKey }),
     }).catch(() => undefined);
     setBusy(false);
   }
