@@ -144,7 +144,7 @@ services:
       DKIM_AUTOGENERATE: "true"
       DKIM_SELECTOR: toplanti
     volumes:
-      - mail_dkim:/etc/opendkim/keys
+      - mail_dkim:/var/lib/rspamd/dkim
 
   # Süresi dolan ücretsiz toplantıları dakikada bir kapatır
   cron:
