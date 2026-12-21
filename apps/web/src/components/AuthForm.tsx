@@ -16,12 +16,23 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/panel";
 }
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+export function AuthForm({ mode, social = [] }: { mode: "login" | "register"; social?: { id: string; label: string }[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(params.get("error") ? "Hesapla giriş tamamlanamadı. Lütfen tekrar deneyin." : "");
+
+  async function socialSignIn(provider: string) {
+    setLoading(true);
+    setError("");
+    const back = mode === "login" ? "/giris" : "/kayit";
+    const res = await authClient.signIn.social({ provider, callbackURL: next, errorCallbackURL: `${back}?error=1` });
+    if (res?.error) {
+      setLoading(false);
+      setError(res.error.message ?? "Bir hata oluştu.");
+    }
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,6 +62,22 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <form onSubmit={onSubmit} className="card mt-6 space-y-4">
+      {social.length > 0 && (
+        <>
+          <div className="space-y-2" data-testid="social-buttons">
+            {social.map((p) => (
+              <button key={p.id} type="button" className="btn-secondary w-full" disabled={loading} onClick={() => socialSignIn(p.id)}>
+                {p.label} ile {mode === "login" ? "giriş yap" : "devam et"}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3 text-xs text-slate-400">
+            <span className="h-px flex-1 bg-slate-200" />
+            ya da e-posta ile
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        </>
+      )}
       {mode === "register" && (
         <div>
           <label className="label" htmlFor="name">Ad soyad</label>

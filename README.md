@@ -106,6 +106,19 @@ docker compose exec postgres pg_dump -U toplanti toplanti > yedek-$(date +%F).sq
 
 Kurumsal ağlarda UDP kapalıysa bağlantı için TURN gerekir; `deploy/livekit.yaml` içindeki açıklamaya bakın.
 
+## Google ve diğer hesaplarla giriş
+
+Giriş ve kayıt sayfasında, anahtarı tanımlı olan her sağlayıcı için bir düğme çıkar: Google, Microsoft, Apple, Facebook, GitHub, LinkedIn. Her biri için sağlayıcının geliştirici panelinde bir OAuth uygulaması açın, dönüş (redirect) adresi olarak `https://<APP_DOMAIN>/api/auth/callback/<sağlayıcı>` yazın, verilen kimlik ve gizli anahtarı `deploy/.env` içine `<SAĞLAYICI>_CLIENT_ID` ve `<SAĞLAYICI>_CLIENT_SECRET` olarak ekleyin, sonra `docker compose up -d web` çalıştırın.
+
+- Google: console.cloud.google.com → APIs & Services → Credentials → OAuth client ID (Web application)
+- Microsoft: entra.microsoft.com → App registrations (kişisel + iş hesapları için "Accounts in any organizational directory and personal Microsoft accounts")
+- Apple: developer.apple.com → Services ID; gizli anahtar Apple'ın imzalı JWT'sidir (ücretli geliştirici hesabı gerekir)
+- Facebook: developers.facebook.com → uygulama → Facebook Login
+- GitHub: github.com/settings/developers → OAuth Apps
+- LinkedIn: linkedin.com/developers → Sign In with LinkedIn using OpenID Connect
+
+Aynı e-postayla şifreli hesabı olan biri Google, Microsoft ya da Apple ile girerse hesaplar birleşir.
+
 ## Mimari notlar
 
 - Oda linki kalıcıdır; LiveKit'te oda ilk katılımcı girince açılır, son kişi çıktıktan 5 dakika sonra kapanır.
