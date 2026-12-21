@@ -15,23 +15,25 @@ export async function joinRoom(opts: { code: string; displayName?: string; user?
 
   let role: ParticipantRole = "guest";
   let identity = `g_${randomBytes(6).toString("hex")}`;
-  if (opts.user) {
-    const membership = await getMembership(found.workspaceId, opts.user.id);
-    if (membership) {
-      role = "host";
-      // Aynı kişi ikinci sekmeden girerse eski bağlantı düşer; kimlik sabit kalır
-      identity = `u_${opts.user.id}`;
-    }
+  const member = opts.user ? await getMembership(found.workspaceId, opts.user.id) : null;
+  if (member && opts.user) {
+    role = "host";
+    // Aynı kişi ikinci sekmeden girerse eski bağlantı düşer; kimlik sabit kalır
+    identity = `u_${opts.user.id}`;
+  } else if (found.viaHostLink) {
+    // Moderatör linkiyle gelen: hesabı olmasa da moderatör
+    role = "host";
+    identity = opts.user ? `u_${opts.user.id}` : `h_${randomBytes(6).toString("hex")}`;
   }
 
   const rs = roomService();
-  const lkName = livekitRoomName(found.code);
+  const lkName = livekitRoomName(found.id);
   const [existing] = await rs.listRooms([lkName]);
   const now = Date.now();
   const startedAt = existing ? Number(existing.creationTime) * 1000 : null;
   // Aynı kişi yeniden giriyorsa kendisini saymayalım
   let current = existing?.numParticipants ?? 0;
-  if (existing && role === "host") {
+  if (existing && identity.startsWith("u_")) {
     try {
       await rs.getParticipant(lkName, identity);
       current -= 1;
@@ -62,7 +64,7 @@ export async function joinRoom(opts: { code: string; displayName?: string; user?
       token,
       serverUrl: livekitPublicUrl(),
       roomName: lkName,
-      roomTitle: `${found.workspaceName} · ${found.name}`,
+      roomTitle: found.kind === "personal" ? found.name : `${found.workspaceName} · ${found.name}`,
       role,
       plan: found.plan,
       endsAt: decision.endsAt,

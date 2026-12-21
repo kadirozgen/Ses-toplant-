@@ -23,7 +23,7 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
   const [micError, setMicError] = useState("");
 
   useEffect(() => {
-    if (!defaultName) setName(localStorage.getItem(NAME_KEY) ?? "");
+    if (!defaultName) setName((current) => current || (localStorage.getItem(NAME_KEY) ?? ""));
   }, [defaultName]);
 
   const roomOptions = useMemo<RoomOptions>(

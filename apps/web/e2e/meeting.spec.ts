@@ -105,3 +105,78 @@ test("telefon tarayıcısından katılım: ses var, ekran paylaşımı düğmesi
   await phoneCtx.close();
   await host.ctx.close();
 });
+
+test("moderatör toplantı içinden linki paylaşır ve yeniler; eski link çalışmaz, toplantı sürer", async ({ browser }) => {
+  const host = await newUserWithWorkspace(browser, "Link Sahibi", "Link A.Ş.");
+  await joinMeeting(host.page, host.roomPath);
+  await host.page.getByTestId("invite-toggle").click();
+  await expect(host.page.getByTestId("meeting-invite-url")).toContainText(host.roomPath);
+
+  const guestCtx = await browser.newContext();
+  const guest = await guestCtx.newPage();
+  await joinMeeting(guest, host.roomPath, "Eski Linkli");
+  await expect(host.page.getByTestId("participant-count")).toHaveText("2 kişi");
+
+  host.page.once("dialog", (d) => d.accept());
+  await host.page.getByTestId("meeting-invite-url-reset").click();
+  await expect(host.page.getByTestId("meeting-invite-url")).not.toContainText(host.roomPath);
+  const newUrl = (await host.page.getByTestId("meeting-invite-url").textContent())!.trim();
+  const newPath = new URL(newUrl).pathname;
+
+  // Eski link artık açılmıyor
+  const old = await guest.request.post(`/api${host.roomPath.replace("/t/", "/rooms/")}/join`, { data: { name: "x" } });
+  expect(old.status()).toBe(404);
+
+  // Yeni linkle gelen, aynı süren toplantıya katılır
+  const newCtx = await browser.newContext();
+  const newcomer = await newCtx.newPage();
+  await joinMeeting(newcomer, newPath, "Yeni Linkli");
+  await expect(newcomer.getByTestId("participant-count")).toHaveText("3 kişi");
+  await expect(guest.getByTestId("participant-count")).toHaveText("3 kişi");
+
+  // Moderatör yenilemeden sonra da moderasyon yapabilir
+  await host.page.keyboard.press("Escape");
+  await host.page.locator('[data-testid="participant-row"][data-name="Yeni Linkli"]').getByRole("button", { name: "Sustur" }).click();
+  await expect(newcomer.getByTestId("mic-toggle")).toContainText("Sesi aç");
+
+  // Misafir link yenileyemez
+  const r = await guest.request.post(`/api${newPath.replace("/t/", "/rooms/")}/reset-link`);
+  expect(r.status()).toBe(401);
+});
+
+test("moderatör linkiyle gelen hesapsız kişi moderatör olur; link yenilenince eski moderatör linki çalışmaz", async ({ browser }) => {
+  const owner = await newUserWithWorkspace(browser, "Oda Sahibi", "Mod A.Ş.");
+  const hostUrl = (await owner.page.getByTestId("room-host-url").first().textContent())!.trim();
+  const hostPath = new URL(hostUrl).pathname;
+  expect(hostPath).not.toBe(owner.roomPath);
+
+  // Hesapsız moderatör
+  const modCtx = await browser.newContext();
+  const mod = await modCtx.newPage();
+  await joinMeeting(mod, hostPath, "Hesapsız Moderatör");
+  await expect(mod.getByText("· moderatör")).toBeVisible();
+
+  // Misafir
+  const gCtx = await browser.newContext();
+  const guest = await gCtx.newPage();
+  await joinMeeting(guest, owner.roomPath, "Misafir Kişi");
+  await expect(guest.getByText("· moderatör")).toHaveCount(0);
+  await expect(mod.getByTestId("participant-count")).toHaveText("2 kişi");
+
+  // Hesapsız moderatör susturabilir
+  await mod.locator('[data-testid="participant-row"][data-name="Misafir Kişi"]').getByRole("button", { name: "Sustur" }).click();
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesi aç");
+
+  // Moderatör toplantıda iki linki de görür
+  await mod.getByTestId("invite-toggle").click();
+  await expect(mod.getByTestId("meeting-invite-url")).toContainText(owner.roomPath);
+  await expect(mod.getByTestId("meeting-host-url")).toContainText(hostPath);
+
+  // Sahip panelden moderatör linkini yeniler: eski moderatör linki artık çalışmaz
+  await owner.page.getByRole("button", { name: "Yenile" }).nth(1).click();
+  await expect(owner.page.getByTestId("room-host-url").first()).not.toContainText(hostPath);
+  const r = await guest.request.post(`/api${hostPath.replace("/t/", "/rooms/")}/join`, { data: { name: "x" } });
+  expect(r.status()).toBe(404);
+  // Misafir linki değişmedi
+  await expect(owner.page.getByTestId("room-url").first()).toContainText(owner.roomPath);
+});

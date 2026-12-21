@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth";
 import * as ws from "@/lib/workspaces";
 import { Logo } from "@/components/Logo";
 import { CopyButton } from "@/components/CopyButton";
-import { createRoomAction, deleteRoomAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
+import { createRoomAction, deleteRoomAction, resetRoomLinkAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
 
 async function origin() {
   const h = await headers();
@@ -31,6 +31,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
   if (!workspace) notFound();
   const base = await origin();
   const isOwner = membership.role === "owner";
+  const isPersonal = workspace.kind === "personal";
   const limits = planLimits(workspace.plan);
   const inviteUrl = `${base}/davet/${workspace.inviteToken}`;
   const memberLimitReached = limits.maxMembers != null && members.length >= limits.maxMembers;
@@ -41,15 +42,15 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
           <Logo />
           <div className="flex items-center gap-3 text-sm">
-            {all.length > 1 && (
-              <nav className="hidden gap-2 sm:flex">
-                {all.map((w) => (
+            <nav className="hidden gap-3 sm:flex">
+              {all.length > 1 &&
+                all.map((w) => (
                   <Link key={w.id} href={`/panel/${w.id}`} className={w.id === id ? "font-semibold" : "text-slate-500"}>
-                    {w.name}
+                    {w.kind === "personal" ? "Kişisel" : w.name}
                   </Link>
                 ))}
-              </nav>
-            )}
+              <Link href="/panel/yeni" className="text-brand-700">+ Yeni alan</Link>
+            </nav>
             <span className="text-slate-600">{session.user.name}</span>
             <form action={signOutAction}>
               <button className="btn-secondary py-1.5" type="submit">Çıkış</button>
@@ -61,7 +62,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">{workspace.name}</h1>
+            <h1 className="text-2xl font-bold">{isPersonal ? "Kişisel alanım" : workspace.name}</h1>
             <p className="text-sm text-slate-600">
               Plan: <span className="font-medium">{PLANS[workspace.plan === "premium" ? "premium" : "free"].name}</span>
               {" · "}toplantı başına {limits.maxParticipants} kişi
@@ -73,25 +74,28 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
 
         <section className="card">
           <h2 className="text-lg font-semibold">Toplantı odaları</h2>
-          <p className="text-sm text-slate-600">Her odanın linki kalıcıdır. Linki paylaşın, misafirler hesap açmadan katılabilir.</p>
+          <p className="text-sm text-slate-600">Her odanın bir misafir, bir moderatör linki var. Linkler siz yenileyene kadar geçerlidir; yenilenince eski link çalışmaz, süren toplantı etkilenmez.</p>
           <ul className="mt-4 divide-y divide-slate-100" data-testid="room-list">
             {rooms.map((r) => {
               const url = `${base}/t/${r.code}`;
+              const hostUrl = r.hostCode ? `${base}/t/${r.hostCode}` : null;
               return (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
+                <li key={r.id} className="py-4" data-testid="room-item">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="font-medium">{r.name}</p>
-                    <p className="truncate font-mono text-xs text-slate-500" data-testid="room-url">{url}</p>
+                    <div className="flex gap-2">
+                      <Link href={`/t/${r.code}`} className="btn-primary">Başlat</Link>
+                      {isOwner && rooms.length > 1 && (
+                        <form action={deleteRoomAction.bind(null, id, r.id)}>
+                          <button className="btn-secondary text-red-600" type="submit" aria-label={`${r.name} odasını sil`}>Sil</button>
+                        </form>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <CopyButton text={url} />
-                    <Link href={`/t/${r.code}`} className="btn-primary">Başlat</Link>
-                    {isOwner && rooms.length > 1 && (
-                      <form action={deleteRoomAction.bind(null, id, r.id)}>
-                        <button className="btn-secondary text-red-600" type="submit" aria-label={`${r.name} odasını sil`}>Sil</button>
-                      </form>
-                    )}
-                  </div>
+                  <LinkRow label="Misafir linki" hint="Hesap açmadan katılır" url={url} testId="room-url" reset={resetRoomLinkAction.bind(null, id, r.id, "guest")} />
+                  {hostUrl && (
+                    <LinkRow label="Moderatör linki" hint="Bu linkle gelen moderatör olur; yalnızca güvendiğiniz kişilere verin" url={hostUrl} testId="room-host-url" reset={resetRoomLinkAction.bind(null, id, r.id, "host")} />
+                  )}
                 </li>
               );
             })}
@@ -102,6 +106,13 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
           </form>
         </section>
 
+        {isPersonal ? (
+          <section className="card">
+            <h2 className="text-lg font-semibold">Ekip lazım mı?</h2>
+            <p className="text-sm text-slate-600">Kişisel alanda ekip üyesi yoktur. Ekibinle çalışmak için bir şirket alanı oluştur.</p>
+            <Link href="/panel/yeni" className="btn-secondary mt-3">Şirket oluştur</Link>
+          </section>
+        ) : (
         <section className="card">
           <h2 className="text-lg font-semibold">Ekip</h2>
           <p className="text-sm text-slate-600">
@@ -142,7 +153,25 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
             </div>
           )}
         </section>
+        )}
       </main>
+    </div>
+  );
+}
+
+function LinkRow({ label, hint, url, testId, reset }: { label: string; hint: string; url: string; testId: string; reset: () => Promise<void> }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-slate-700">{label} <span className="font-normal text-slate-500">· {hint}</span></p>
+        <p className="truncate font-mono text-xs text-slate-500" data-testid={testId}>{url}</p>
+      </div>
+      <div className="flex gap-2">
+        <CopyButton text={url} />
+        <form action={reset}>
+          <button className="btn-secondary" type="submit" title="Eski link çalışmaz hale gelir">Yenile</button>
+        </form>
+      </div>
     </div>
   );
 }

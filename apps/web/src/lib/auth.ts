@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { db, schema } from "./db";
+import { socialProvidersConfig } from "./social";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -10,10 +11,10 @@ export const auth = betterAuth({
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
   }),
   emailAndPassword: { enabled: true, minPasswordLength: 8 },
-  socialProviders:
-    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
-      ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET } }
-      : undefined,
+  socialProviders: socialProvidersConfig(),
+  // Apple girişi form POST ile döner
+  trustedOrigins: ["https://appleid.apple.com"],
+  account: { accountLinking: { enabled: true, trustedProviders: ["google", "microsoft", "apple"] } },
   plugins: [nextCookies()],
 });
 

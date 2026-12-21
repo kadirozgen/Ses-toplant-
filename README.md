@@ -11,9 +11,10 @@ KOBİ'ler için sade, verisi Türkiye'de kalabilen bir iş toplantısı platform
 
 ## İlk sürümde neler var
 
-- Hesap açma ve giriş (e-posta + şifre; isteğe bağlı Google)
-- Şirket (çalışma alanı) oluşturma, davet linkiyle ekip üyesi ekleme
-- Kalıcı toplantı odaları ve paylaşılabilir oda linki (`/t/abc-defg-hjk`)
+- Hesap açma ve giriş: e-posta + şifre; Google, Microsoft, Apple, Facebook, LinkedIn, GitHub (anahtarı girilenler görünür)
+- **Bireysel** kullanım (şirket kurmadan kişisel oda) ya da **şirket** alanı; ikisi birden de olabilir
+- Şirkete davet linkiyle ekip üyesi ekleme
+- Oda linki (`/t/abc-defg-hjk`) moderatör yenileyene kadar geçerli; moderatör toplantı içinden linki kopyalar ya da yeniler, eski link çalışmaz, süren toplantı bölünmez
 - **Misafirler hesap açmadan** linkten katılır (tarayıcı ya da mobil uygulama)
 - Ses (yankı engelleme, gürültü bastırma açık), konuşanı gösteren halka
 - **Ekran paylaşımı yalnızca masaüstü tarayıcıdan**; telefon ve mobil uygulama paylaşılan ekranı izler. Aynı anda tek kişi paylaşabilir.
@@ -28,6 +29,19 @@ KOBİ'ler için sade, verisi Türkiye'de kalabilen bir iş toplantısı platform
 | Şirket üyesi | 3 | Sınırsız |
 
 Sınırlar tek bir yerde tanımlı: `packages/shared/src/plans.ts`.
+
+## Sosyal giriş anahtarları
+
+Her sağlayıcıda bir "OAuth uygulaması" oluşturup Client ID ve Client Secret'ı `deploy/.env` dosyasına yazın, sonra `docker compose up -d web`. Geri dönüş (redirect) adresi: `https://ALAN_ADI/api/auth/callback/<sağlayıcı>`.
+
+| Sağlayıcı | Nereden | Geri dönüş adresi sonu |
+|---|---|---|
+| Google | [Google Cloud Console > Kimlik bilgileri](https://console.cloud.google.com/apis/credentials) (OAuth istemci kimliği, Web uygulaması) | `/api/auth/callback/google` |
+| Microsoft | [Azure > Uygulama kayıtları](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) (hesap türü: herhangi bir kuruluş + kişisel) | `/api/auth/callback/microsoft` |
+| Apple | [Apple Developer > Identifiers](https://developer.apple.com/account/resources/identifiers/list/serviceId) (Services ID; secret bir JWT'dir, Better Auth belgesine bakın) | `/api/auth/callback/apple` |
+| Facebook | [Meta for Developers](https://developers.facebook.com/apps/) (Facebook Login) | `/api/auth/callback/facebook` |
+| LinkedIn | [LinkedIn Developers](https://www.linkedin.com/developers/apps) (Sign In with LinkedIn using OpenID Connect) | `/api/auth/callback/linkedin` |
+| GitHub | [GitHub > Developer settings > OAuth Apps](https://github.com/settings/developers) | `/api/auth/callback/github` |
 
 ## Henüz olmayanlar (sıradaki işler)
 

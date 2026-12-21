@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { AuthForm } from "@/components/AuthForm";
+import { enabledSocialProviders } from "@/lib/social";
+
+export const dynamic = "force-dynamic";
 
 export default function Page() {
   return (
@@ -8,7 +11,7 @@ export default function Page() {
       <Logo />
       <h1 className="mt-8 text-2xl font-bold">Ücretsiz hesap oluştur</h1>
       <Suspense>
-        <AuthForm mode="register" />
+        <AuthForm mode="register" providers={enabledSocialProviders()} />
       </Suspense>
     </main>
   );

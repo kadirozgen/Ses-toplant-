@@ -53,6 +53,7 @@ export const workspace = pgTable("workspace", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   plan: text("plan").notNull().default("free"), // "free" | "premium"
+  kind: text("kind").notNull().default("company"), // "company" | "personal"
   ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   inviteToken: text("invite_token").notNull().unique(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -77,8 +78,10 @@ export const room = pgTable(
     workspaceId: text("workspace_id").notNull().references(() => workspace.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     code: text("code").notNull(),
+    /** Moderatör linkinin kodu: bu linkle gelen hesapsız kişi de moderatör olur */
+    hostCode: text("host_code"),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("room_code_idx").on(t.code), index("room_ws_idx").on(t.workspaceId)],
+  (t) => [uniqueIndex("room_code_idx").on(t.code), uniqueIndex("room_host_code_idx").on(t.hostCode), index("room_ws_idx").on(t.workspaceId)],
 );

@@ -42,3 +42,40 @@ test("davet linki, moderatör yetkisi ve ücretsiz plan üye sınırı", async (
   await owner.page.reload();
   await expect(owner.page.getByText("Üye sınırına ulaştınız")).toBeVisible();
 });
+
+test("bireysel kullanım: şirket kurmadan kişisel oda, sonra şirket ekleme", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await register(page, "Serbest Çalışan");
+  await page.getByTestId("choose-personal").click();
+  await expect(page.getByRole("heading", { name: "Kişisel alanım" })).toBeVisible();
+  await expect(page.getByTestId("room-list")).toContainText("Kişisel odam");
+  await expect(page.getByText("Davet linki")).toHaveCount(0);
+
+  // Kişisel odaya moderatör olarak girer
+  await page.getByRole("link", { name: "Başlat" }).first().click();
+  await page.getByRole("button", { name: "Katıl" }).click();
+  await expect(page.getByText("· moderatör")).toBeVisible();
+  await page.getByTestId("leave").click();
+
+  // Sonradan şirket de ekleyebilir; ikinci kez bireysel seçmek yeni alan açmaz
+  await page.goto("/panel/yeni");
+  await expect(page.getByTestId("choose-personal")).toHaveText("Kişisel alanıma git");
+  await page.getByLabel("Şirket adı").fill("Serbest Ltd.");
+  await page.getByRole("button", { name: "Şirketi oluştur" }).click();
+  await expect(page.getByRole("heading", { name: "Serbest Ltd." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kişisel", exact: true })).toBeVisible();
+  await ctx.close();
+});
+
+test("sosyal giriş düğmeleri yalnızca ayarlı sağlayıcılar için görünür ve sağlayıcıya yönlendirir", async ({ page }) => {
+  await page.goto("/giris");
+  const google = page.getByTestId("social-google");
+  test.skip((await google.count()) === 0, "GOOGLE_CLIENT_ID tanımlı değil");
+  await expect(page.getByTestId("social-facebook")).toHaveCount(0);
+  const [req] = await Promise.all([
+    page.waitForRequest((r) => r.url().startsWith("https://accounts.google.com/"), { timeout: 15_000 }),
+    google.click(),
+  ]);
+  expect(req.url()).toContain("redirect_uri=");
+});

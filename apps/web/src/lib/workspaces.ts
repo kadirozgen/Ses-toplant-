@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, isNull, or } from "drizzle-orm";
 import { canAddMember, generateRoomCode } from "@kobi/shared";
 import { db, schema } from "./db";
 import { newId, newToken } from "./ids";
@@ -8,7 +8,7 @@ const { workspace, workspaceMember, room, user } = schema;
 
 export async function listWorkspacesForUser(userId: string) {
   return db
-    .select({ id: workspace.id, name: workspace.name, plan: workspace.plan, role: workspaceMember.role })
+    .select({ id: workspace.id, name: workspace.name, plan: workspace.plan, kind: workspace.kind, role: workspaceMember.role })
     .from(workspaceMember)
     .innerJoin(workspace, eq(workspace.id, workspaceMember.workspaceId))
     .where(eq(workspaceMember.userId, userId))
@@ -28,14 +28,30 @@ export async function getWorkspace(workspaceId: string) {
   return row ?? null;
 }
 
-export async function createWorkspace(ownerId: string, name: string) {
+export async function createWorkspace(ownerId: string, name: string, kind: "company" | "personal" = "company") {
   const id = newId();
   await db.transaction(async (tx) => {
-    await tx.insert(workspace).values({ id, name, ownerId, inviteToken: newToken() });
+    await tx.insert(workspace).values({ id, name, kind, ownerId, inviteToken: newToken() });
     await tx.insert(workspaceMember).values({ workspaceId: id, userId: ownerId, role: "owner" });
-    await tx.insert(room).values({ id: newId(), workspaceId: id, name: "Genel toplantı", code: generateRoomCode(), createdBy: ownerId });
+    await tx.insert(room).values({
+      id: newId(),
+      workspaceId: id,
+      name: kind === "personal" ? "Kişisel odam" : "Genel toplantı",
+      code: generateRoomCode(),
+      hostCode: generateRoomCode(),
+      createdBy: ownerId,
+    });
   });
   return id;
+}
+
+/** Kullanıcının kişisel alanı varsa onu döndürür (her kullanıcıya en fazla bir tane). */
+export async function findPersonalWorkspace(userId: string) {
+  const [row] = await db
+    .select({ id: workspace.id })
+    .from(workspace)
+    .where(and(eq(workspace.ownerId, userId), eq(workspace.kind, "personal")));
+  return row ?? null;
 }
 
 export async function listMembers(workspaceId: string) {
@@ -48,6 +64,9 @@ export async function listMembers(workspaceId: string) {
 }
 
 export async function listRooms(workspaceId: string) {
+  // Eski odalarda moderatör linki yoksa oluştur
+  const missing = await db.select({ id: room.id }).from(room).where(and(eq(room.workspaceId, workspaceId), isNull(room.hostCode)));
+  for (const r of missing) await resetRoomCode(workspaceId, r.id, "host");
   return db.select().from(room).where(eq(room.workspaceId, workspaceId)).orderBy(asc(room.createdAt));
 }
 
@@ -57,10 +76,30 @@ export async function createRoom(workspaceId: string, userId: string, name: stri
     const code = generateRoomCode();
     const inserted = await db
       .insert(room)
-      .values({ id: newId(), workspaceId, name, code, createdBy: userId })
+      .values({ id: newId(), workspaceId, name, code, hostCode: generateRoomCode(), createdBy: userId })
       .onConflictDoNothing()
       .returning({ code: room.code });
     if (inserted.length) return inserted[0].code;
+  }
+  throw new Error("Oda kodu üretilemedi");
+}
+
+export type LinkKind = "guest" | "host";
+
+/** Misafir ya da moderatör linkini yeniler: eski link artık çalışmaz, süren toplantı etkilenmez. */
+export async function resetRoomCode(workspaceId: string, roomId: string, which: LinkKind = "guest") {
+  for (let i = 0; i < 5; i++) {
+    const code = generateRoomCode();
+    try {
+      const updated = await db
+        .update(room)
+        .set(which === "host" ? { hostCode: code } : { code })
+        .where(and(eq(room.id, roomId), eq(room.workspaceId, workspaceId)))
+        .returning({ code: room.code, hostCode: room.hostCode });
+      return (which === "host" ? updated[0]?.hostCode : updated[0]?.code) ?? null;
+    } catch {
+      /* nadir kod çakışması, tekrar dene */
+    }
   }
   throw new Error("Oda kodu üretilemedi");
 }
@@ -69,13 +108,29 @@ export async function deleteRoom(workspaceId: string, roomId: string) {
   await db.delete(room).where(and(eq(room.id, roomId), eq(room.workspaceId, workspaceId)));
 }
 
+/** Misafir ya da moderatör linkinin koduyla odayı bulur. viaHostLink: moderatör linkiyle mi gelindi */
 export async function findRoomByCode(code: string) {
   const [row] = await db
-    .select({ id: room.id, name: room.name, code: room.code, workspaceId: room.workspaceId, plan: workspace.plan, workspaceName: workspace.name })
+    .select({
+      id: room.id,
+      name: room.name,
+      code: room.code,
+      hostCode: room.hostCode,
+      workspaceId: room.workspaceId,
+      plan: workspace.plan,
+      kind: workspace.kind,
+      workspaceName: workspace.name,
+    })
     .from(room)
     .innerJoin(workspace, eq(workspace.id, room.workspaceId))
-    .where(eq(room.code, code));
-  return row ?? null;
+    .where(or(eq(room.code, code), eq(room.hostCode, code)));
+  return row ? { ...row, viaHostLink: row.hostCode === code } : null;
+}
+
+/** Bu kod ile bu kullanıcı odada moderatör mü? (şirket üyesi ya da moderatör linki) */
+export async function canModerate(found: { workspaceId: string; viaHostLink: boolean }, userId: string | null | undefined) {
+  if (found.viaHostLink) return true;
+  return !!userId && !!(await getMembership(found.workspaceId, userId));
 }
 
 export async function findWorkspaceByInvite(token: string) {
@@ -87,7 +142,7 @@ export type JoinWorkspaceResult = "joined" | "already_member" | "limit_reached" 
 
 export async function joinWorkspaceByInvite(token: string, userId: string): Promise<{ result: JoinWorkspaceResult; workspaceId?: string }> {
   const ws = await findWorkspaceByInvite(token);
-  if (!ws) return { result: "not_found" };
+  if (!ws || ws.kind === "personal") return { result: "not_found" };
   if (await getMembership(ws.id, userId)) return { result: "already_member", workspaceId: ws.id };
   const [{ n }] = await db.select({ n: count() }).from(workspaceMember).where(eq(workspaceMember.workspaceId, ws.id));
   if (!canAddMember(ws.plan, n)) return { result: "limit_reached", workspaceId: ws.id };

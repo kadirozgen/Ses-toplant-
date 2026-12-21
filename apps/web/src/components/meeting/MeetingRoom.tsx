@@ -20,6 +20,7 @@ import { ControlBar } from "./ControlBar";
 import { ParticipantList } from "./ParticipantList";
 import { Countdown } from "./Countdown";
 import { initials } from "./util";
+import { InviteLink } from "./InviteLink";
 
 export function MeetingRoom(props: {
   code: string;
@@ -34,6 +35,7 @@ export function MeetingRoom(props: {
   const screenTracks = useTracks([Track.Source.ScreenShare], { onlySubscribed: false });
   const { localParticipant } = useLocalParticipant();
   const [panel, setPanel] = useState<"people" | "chat" | null>(null);
+  const [code, setCode] = useState(props.code);
   const { chatMessages, send, isSending } = useChat();
   const [seen, setSeen] = useState(0);
   useEffect(() => {
@@ -65,7 +67,10 @@ export function MeetingRoom(props: {
             {props.role === "host" && " · moderatör"}
           </p>
         </div>
-        {props.endsAt && <Countdown endsAt={props.endsAt} onTimeUp={props.onTimeUp} />}
+        <div className="flex shrink-0 items-center gap-2">
+          {props.role === "host" && <InviteLink code={code} onCodeChange={setCode} />}
+          {props.endsAt && <Countdown endsAt={props.endsAt} onTimeUp={props.onTimeUp} />}
+        </div>
       </header>
 
       {props.micError && <div className="bg-amber-500/15 px-4 py-2 text-sm text-amber-200">{props.micError}</div>}
@@ -108,7 +113,7 @@ export function MeetingRoom(props: {
               <button className="px-3 text-slate-400 lg:hidden" onClick={() => setPanel(null)} aria-label="Paneli kapat">✕</button>
             </div>
             <div className={panel === "people" ? "min-h-0 flex-1 overflow-y-auto" : "hidden"}>
-              <ParticipantList code={props.code} isHost={props.role === "host"} />
+              <ParticipantList code={code} isHost={props.role === "host"} />
             </div>
             {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} />}
           </aside>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { SocialButtons } from "./SocialButtons";
 
 const ERRORS: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "E-posta ya da şifre hatalı.",
@@ -16,7 +17,7 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/panel";
 }
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+export function AuthForm({ mode, providers = [] }: { mode: "login" | "register"; providers?: { id: string; label: string }[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -51,6 +52,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <form onSubmit={onSubmit} className="card mt-6 space-y-4">
+      {params.get("hata") === "sosyal" && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">Giriş tamamlanamadı. Lütfen tekrar deneyin.</p>
+      )}
+      <SocialButtons providers={providers} next={next} />
       {mode === "register" && (
         <div>
           <label className="label" htmlFor="name">Ad soyad</label>

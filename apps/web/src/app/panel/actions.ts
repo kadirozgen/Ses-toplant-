@@ -28,10 +28,24 @@ export async function createWorkspaceAction(form: FormData) {
   redirect(`/panel/${id}`);
 }
 
+export async function createPersonalWorkspaceAction() {
+  const user = await requireUser();
+  const existing = await ws.findPersonalWorkspace(user.id);
+  const id = existing?.id ?? (await ws.createWorkspace(user.id, `${user.name} · Kişisel`, "personal"));
+  redirect(`/panel/${id}`);
+}
+
 export async function createRoomAction(workspaceId: string, form: FormData) {
   const user = await requireUser();
   if (!(await ws.getMembership(workspaceId, user.id))) throw new Error("Yetkiniz yok");
   await ws.createRoom(workspaceId, user.id, Name.parse(form.get("name")));
+  revalidatePath(`/panel/${workspaceId}`);
+}
+
+export async function resetRoomLinkAction(workspaceId: string, roomId: string, which: ws.LinkKind) {
+  const user = await requireUser();
+  if (!(await ws.getMembership(workspaceId, user.id))) throw new Error("Yetkiniz yok");
+  await ws.resetRoomCode(workspaceId, roomId, which);
   revalidatePath(`/panel/${workspaceId}`);
 }
 

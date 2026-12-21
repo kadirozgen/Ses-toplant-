@@ -18,8 +18,12 @@ export function roomService() {
   return new RoomServiceClient(livekitApiUrl(), apiKey(), apiSecret());
 }
 
-/** LiveKit tarafındaki oda adı: kalıcı oda kodundan türetilir. */
-export const livekitRoomName = (code: string) => `room_${code}`;
+/**
+ * LiveKit tarafındaki oda adı. Oda kimliğinden türetilir, linkteki koddan değil:
+ * moderatör linki yenilediğinde süren toplantı bölünmez.
+ */
+export const livekitRoomName = (roomId: string) => `r_${roomId}`;
+export const roomIdFromLivekitName = (name: string) => (name.startsWith("r_") ? name.slice(2) : null);
 
 export async function createJoinToken(opts: {
   roomName: string;
