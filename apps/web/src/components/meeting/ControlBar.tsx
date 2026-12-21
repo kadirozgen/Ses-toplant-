@@ -12,9 +12,9 @@ export function ControlBar({
   onTogglePanel,
   someoneElseSharing,
 }: {
-  panel: "people" | "chat" | null;
+  panel: "people" | "chat" | "docs" | null;
   unread: number;
-  onTogglePanel: (p: "people" | "chat") => void;
+  onTogglePanel: (p: "people" | "chat" | "docs") => void;
   someoneElseSharing: boolean;
 }) {
   const room = useRoomContext();

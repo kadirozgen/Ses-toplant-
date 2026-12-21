@@ -157,3 +157,21 @@ export const roomPass = pgTable(
   },
   (t) => [index("room_pass_room_idx").on(t.roomId)],
 );
+
+/** Moderatörün odaya bıraktığı belge (PDF, resim, ofis dosyası) ya da yazı. Oda silinene kadar durur. */
+export const roomDocument = pgTable(
+  "room_document",
+  {
+    id: text("id").primaryKey(),
+    roomId: text("room_id").notNull().references(() => room.id, { onDelete: "cascade" }),
+    /** file | text */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    mimeType: text("mime_type"),
+    sizeBytes: integer("size_bytes"),
+    createdByName: text("created_by_name"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("room_doc_room_idx").on(t.roomId)],
+);

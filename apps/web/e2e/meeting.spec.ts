@@ -35,7 +35,7 @@ test("moderatör ve misafir: ses, sohbet, el kaldırma, ekran paylaşımı, sess
   await expect(host.page.getByTestId("unread")).toHaveText("1");
   await host.page.getByTestId("chat-toggle").click();
   await expect(host.page.getByTestId("chat-message")).toHaveText("Merhaba, sesim geliyor mu?");
-  await host.page.getByRole("button", { name: /Katılımcılar/ }).click();
+  await host.page.getByRole("button", { name: /^Kişiler \(/ }).click();
 
   // El kaldırma
   await guest.getByTestId("hand-toggle").click();
@@ -261,4 +261,38 @@ test("kamera: misafir açar, moderatör görür ve kapatır; misafir kamerası y
   await hostMenu(host.page, "setting-guestCamera");
   await expect(guest.getByTestId("camera-toggle")).toHaveCount(0);
   await expect(host.page.getByTestId("camera-toggle")).toBeVisible();
+});
+
+test("moderatör odaya yazı ve PDF bırakır; misafir görür ve indirir, kendisi bırakamaz", async ({ browser }) => {
+  const host = await newUserWithWorkspace(browser, "Belge Sahibi", "Belge A.Ş.");
+  await joinMeeting(host.page, host.roomPath);
+  const gCtx = await browser.newContext();
+  const guest = await gCtx.newPage();
+  await joinMeeting(guest, host.roomPath, "Belge Misafiri");
+
+  await host.page.getByRole("button", { name: /^Belgeler/ }).click();
+  await host.page.getByTestId("doc-write").click();
+  await host.page.getByLabel("Başlık").fill("Gündem");
+  await host.page.getByLabel("Yazı").fill("1. Satışlar\n2. Yeni ürün");
+  await host.page.getByRole("button", { name: "Odaya bırak" }).click();
+
+  // Misafire bildirim gelir, "Aç" ile belgeler açılır
+  const toast = guest.getByTestId("toast").filter({ hasText: "Moderatör bir belge bıraktı: Gündem" });
+  await expect(toast).toBeVisible();
+  await toast.getByRole("button", { name: "Aç" }).click();
+  await expect(guest.getByTestId("doc-text")).toHaveText("1. Satışlar\n2. Yeni ürün");
+  await expect(guest.getByTestId("doc-upload")).toHaveCount(0);
+
+  // PDF bırak
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
+  await host.page.getByTestId("doc-file").setInputFiles({ name: "Fiyat listesi.pdf", mimeType: "application/pdf", buffer: pdf });
+  await expect(guest.getByTestId("doc-item").filter({ hasText: "Fiyat listesi.pdf" })).toBeVisible();
+  const dl = guest.waitForEvent("download");
+  await guest.getByTestId("doc-item").filter({ hasText: "Fiyat listesi.pdf" }).getByTestId("doc-download").click();
+  expect((await dl).suggestedFilename()).toBe("Fiyat listesi.pdf");
+  await host.page.screenshot({ path: "e2e-screens/11-belgeler.png" });
+
+  // Misafir belge bırakamaz
+  const r = await guest.request.post("/api/room-docs", { multipart: { text: "x" } });
+  expect(r.status()).toBe(401);
 });

@@ -20,6 +20,8 @@ import { HostMenu } from "./HostMenu";
 import { InviteLink } from "./InviteLink";
 import { useIsRecording, useMyRole, useRoomSettings } from "./ModerationContext";
 import { LobbyProvider, LobbyRequests } from "./Lobby";
+import { DocsPanel, useRoomDocs } from "./DocsPanel";
+import { useToast } from "./Toasts";
 import { MutedSpeakingHint } from "./MutedSpeakingHint";
 import { ParticipantList } from "./ParticipantList";
 import { RoomEvents } from "./RoomEvents";
@@ -33,7 +35,11 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
   const { isHost, meta } = useMyRole();
   const settings = useRoomSettings();
   const recording = useIsRecording();
-  const [panel, setPanel] = useState<"people" | "chat" | null>(null);
+  const [panel, setPanel] = useState<"people" | "chat" | "docs" | null>(null);
+  const toast = useToast();
+  const { docs, refresh: refreshDocs } = useRoomDocs((t) => {
+    if (!isHost) toast({ text: `📄 Moderatör bir belge bıraktı: ${t}`, action: { label: "Aç", onClick: () => setPanel("docs") } });
+  });
   // Geniş ekranda kişi listesi baştan açık: kim var, kim konuşuyor hemen görünsün
   useEffect(() => {
     if (window.innerWidth >= 1024) setPanel("people");
@@ -128,13 +134,13 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
         {panel && (
           <aside className="absolute inset-x-0 bottom-0 top-0 z-30 flex flex-col overflow-hidden rounded-t-2xl border border-white/5 bg-surface-1 shadow-2xl lg:static lg:my-2 lg:w-80 lg:rounded-2xl">
             <div className="flex items-center border-b border-line text-sm">
-              {(["people", "chat"] as const).map((p) => (
+              {(["people", "chat", "docs"] as const).map((p) => (
                 <button
                   key={p}
                   className={`flex-1 px-3 py-3 transition ${panel === p ? "border-b-2 border-brand-500 font-medium text-white" : "text-slate-400 hover:text-slate-200"}`}
                   onClick={() => setPanel(p)}
                 >
-                  {p === "people" ? `Katılımcılar (${participants.length})` : `Sohbet${unread && panel !== "chat" ? ` (${unread})` : ""}`}
+                  {p === "people" ? `Kişiler (${participants.length})` : p === "chat" ? `Sohbet${unread && panel !== "chat" ? ` (${unread})` : ""}` : `Belgeler${docs.length ? ` (${docs.length})` : ""}`}
                 </button>
               ))}
               <button className="px-3 text-slate-400 hover:text-white lg:hidden" onClick={() => setPanel(null)} aria-label="Paneli kapat">
@@ -144,6 +150,7 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
             <div className={panel === "people" ? "min-h-0 flex-1 overflow-y-auto" : "hidden"}>
               <ParticipantList />
             </div>
+            {panel === "docs" && <DocsPanel docs={docs} refresh={refreshDocs} isHost={isHost} />}
             {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} disabled={!isHost && !settings.guestChat} />}
           </aside>
         )}

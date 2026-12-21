@@ -27,6 +27,20 @@ export async function authorizeModerator(bearer: string | null) {
   }
 }
 
+/** İsteği yapan şu an odada mı (misafir ya da moderatör) */
+export async function authorizeParticipant(bearer: string | null) {
+  const token = bearer?.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const claims = await verifyJoinToken(token);
+  if (!claims) return null;
+  try {
+    const me = await roomService().getParticipant(claims.room, claims.identity);
+    return { ...claims, name: me.name, host: parseParticipantMeta(me.metadata).role === "host" };
+  } catch {
+    return null;
+  }
+}
+
 async function send(room: string, identity: string, msg: ModMessage) {
   await roomService()
     .sendData(room, new TextEncoder().encode(JSON.stringify(msg)), DataPacket_Kind.RELIABLE, {
