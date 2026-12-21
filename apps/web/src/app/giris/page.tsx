@@ -4,6 +4,8 @@ import { AuthForm } from "@/components/AuthForm";
 import { enabledSocialProviders } from "@/lib/social";
 import { mailUiEnabled } from "@/lib/mail";
 
+export const metadata = { title: "Giriş yap", description: "Toplantı hesabınıza girin: odalarınız, planlı toplantılarınız ve kayıtlarınız.", alternates: { canonical: "/giris" } };
+
 export const dynamic = "force-dynamic";
 
 export default function Page() {

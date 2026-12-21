@@ -4,6 +4,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) kuralına uya
 
 ## [Yayınlanmamış]
 ### Eklendi
+- SEO ve GEO: sayfa başlıkları ve açıklamaları, paylaşım kartı görseli, schema.org verisi (kuruluş, uygulama, sık sorulanlar), llms.txt, yerel bilgi (Alanya); özel sayfalar arama motorlarına kapalı
+- Ana sayfa: toplantı ekranı önizlemesi, öne çıkanlar, yeni sık sorulanlar, son çağrı bölümü
+- E-posta (Gmail) ile şifremi unuttum ve e-posta doğrulama açıldı
 - Yasal sayfalar: çerez politikası, kullanım koşulları, erişilebilirlik beyanı, iletişim ve künye; her sayfanın altında yasal bağlantılar
 - `security.txt`, `robots.txt`, `sitemap.xml`
 - Proje belgeleri: `docs/` klasörü, her klasörde "beni oku" (README), SECURITY, CONTRIBUTING

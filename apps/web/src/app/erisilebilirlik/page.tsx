@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 
-export const metadata = { title: "Erişilebilirlik beyanı · Toplantı" };
+export const metadata = { title: "Erişilebilirlik beyanı", description: "Toplantı'nın erişilebilirlik hedefi (WCAG 2.1 AA) ve bilinen eksikler.", alternates: { canonical: "/erisilebilirlik" } };
 
 /** Avrupa Erişilebilirlik Yasası (AB 2019/882) ve EN 301 549 / WCAG 2.1 AA hedefi */
 export default function AccessibilityPage() {

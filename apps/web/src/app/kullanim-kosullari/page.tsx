@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { PLANS } from "@kobi/shared";
 
-export const metadata = { title: "Kullanım koşulları · Toplantı" };
+export const metadata = { title: "Kullanım koşulları", description: "Toplantı hizmetinin kullanım koşulları.", alternates: { canonical: "/kullanim-kosullari" } };
 
 export default function TermsPage() {
   const free = PLANS.free;

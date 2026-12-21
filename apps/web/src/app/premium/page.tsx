@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PLANS } from "@kobi/shared";
 import { Logo } from "@/components/Logo";
 
+export const metadata = { title: "Premium", description: "Süre sınırı olmayan, 50 kişiye kadar toplantılar için Toplantı Premium.", alternates: { canonical: "/premium" } };
+
 export default function PremiumPage() {
   const p = PLANS.premium;
   return (

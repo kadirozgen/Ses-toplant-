@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { COMPANY } from "@/lib/company";
 
-export const metadata = { title: "Gizlilik ve KVKK aydınlatma metni · Toplantı" };
+export const metadata = { title: "Gizlilik ve KVKK aydınlatma metni", description: "Toplantı hizmetinde kişisel verilerin nasıl işlendiği: KVKK aydınlatma metni, yurt dışı aktarım, haklarınız.", alternates: { canonical: "/gizlilik" } };
 
 export default function PrivacyPage() {
   return (

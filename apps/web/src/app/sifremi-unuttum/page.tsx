@@ -1,6 +1,8 @@
 import { Logo } from "@/components/Logo";
 import { ForgotPasswordForm } from "@/components/PasswordForms";
 
+export const metadata = { title: "Şifremi unuttum", description: "Toplantı hesabınızın şifresini e-postanızla yenileyin.", alternates: { canonical: "/sifremi-unuttum" } };
+
 export default function Page() {
   return (
     <main className="mx-auto max-w-sm px-5 py-12">

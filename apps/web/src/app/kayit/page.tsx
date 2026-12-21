@@ -3,6 +3,8 @@ import { Logo } from "@/components/Logo";
 import { AuthForm } from "@/components/AuthForm";
 import { enabledSocialProviders } from "@/lib/social";
 
+export const metadata = { title: "Ücretsiz kayıt", description: "Bir dakikada ücretsiz hesap açın, toplantı linkinizi hemen alın. Misafirleriniz uygulama indirmeden katılır.", alternates: { canonical: "/kayit" } };
+
 export const dynamic = "force-dynamic";
 
 export default function Page() {

@@ -9,7 +9,7 @@ import { formatTr, getScheduledPublic, googleCalendarUrl } from "@/lib/meetings"
 import { siteOrigin } from "@/lib/origin";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Toplantı daveti · Toplantı" };
+export const metadata = { title: "Toplantı daveti" };
 
 export default async function InvitePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

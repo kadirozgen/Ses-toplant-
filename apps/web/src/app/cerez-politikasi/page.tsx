@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 
-export const metadata = { title: "Çerez politikası · Toplantı" };
+export const metadata = { title: "Çerez politikası", description: "Toplantı yalnızca zorunlu çerez kullanır; reklam ve takip çerezi yoktur.", alternates: { canonical: "/cerez-politikasi" } };
 
 const ITEMS = [
   { name: "__Secure-better-auth.session_token", kind: "Çerez (zorunlu)", why: "Giriş yaptığınızı hatırlar. Olmazsa her sayfada yeniden giriş gerekir.", time: "7 gün ya da çıkış yapana kadar" },

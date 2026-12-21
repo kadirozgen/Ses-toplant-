@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { newUserWithWorkspace } from "./helpers";
 
 const PAGES = [
   ["/gizlilik", "Kişisel Verilerin Korunması Aydınlatma Metni"],
@@ -30,4 +31,29 @@ test("security.txt, robots.txt ve sitemap.xml yayında", async ({ request }) => 
   expect(robots).toContain("Sitemap:");
   const map = await (await request.get("/sitemap.xml")).text();
   expect(map).toContain("/kullanim-kosullari");
+});
+
+test("SEO: başlık, açıklama, paylaşım kartı, yapılandırılmış veri; özel sayfalar dizine girmez", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Toplantı/);
+  expect(await page.locator('meta[name="description"]').getAttribute("content")).toContain("WhatsApp");
+  expect(await page.locator('meta[property="og:image"]').getAttribute("content")).toContain("/opengraph-image");
+  expect(await page.locator('meta[name="geo.region"]').getAttribute("content")).toBe("TR-07");
+  const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent())!);
+  const types = ld["@graph"].map((g: { "@type": string }) => g["@type"]);
+  expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "SoftwareApplication", "FAQPage"]));
+
+  const og = await request.get("/opengraph-image");
+  expect(og.headers()["content-type"]).toContain("image/png");
+  expect(await (await request.get("/llms.txt")).text()).toContain("# Toplantı");
+
+  await page.goto("/kayit");
+  await expect(page).toHaveTitle("Ücretsiz kayıt · Toplantı");
+});
+
+test("SEO: toplantı ve panel sayfaları arama motorlarına kapalı", async ({ browser }) => {
+  const host = await newUserWithWorkspace(browser, "Seo Sahibi", "Seo A.Ş.");
+  expect(await host.page.locator('meta[name="robots"]').getAttribute("content")).toContain("noindex");
+  await host.page.goto(host.roomPath);
+  expect(await host.page.locator('meta[name="robots"]').getAttribute("content")).toContain("noindex");
 });
