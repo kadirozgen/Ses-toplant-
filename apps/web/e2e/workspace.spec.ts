@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+import { newUserWithWorkspace, register } from "./helpers";
+
+test("davet linki, moderatör yetkisi ve ücretsiz plan üye sınırı", async ({ browser }) => {
+  test.setTimeout(240_000); // üretimde kayıt hız sınırı nedeniyle beklemeler olabilir
+  const owner = await newUserWithWorkspace(browser, "Sahip Kişi", "Davet A.Ş.");
+  const inviteUrl = (await owner.page.getByTestId("invite-url").textContent())!.trim();
+  const invitePath = new URL(inviteUrl).pathname;
+
+  // Yeni oda ekleme
+  await owner.page.getByLabel("Yeni oda adı").fill("Haftalık satış");
+  await owner.page.getByRole("button", { name: "Oda ekle" }).click();
+  await expect(owner.page.getByTestId("room-list")).toContainText("Haftalık satış");
+
+  // 2 üye katılabilir (sahip + 2 = 3)
+  for (const name of ["Üye Bir", "Üye İki"]) {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(invitePath);
+    await expect(page.getByRole("heading", { name: "Davet A.Ş. sizi davet ediyor" })).toBeVisible();
+    await page.getByRole("link", { name: "Kayıt ol" }).click();
+    await register(page, name, invitePath);
+    await page.getByRole("button", { name: "Daveti kabul et" }).click();
+    await expect(page.getByRole("heading", { name: "Davet A.Ş." })).toBeVisible();
+    // Üye toplantıya moderatör olarak girer
+    await page.getByRole("link", { name: "Başlat" }).first().click();
+    await page.getByRole("button", { name: "Katıl" }).click();
+    await expect(page.getByTestId("room-title")).toContainText("Davet A.Ş.");
+    await expect(page.getByText("· moderatör")).toBeVisible();
+    await page.getByTestId("leave").click();
+    await ctx.close();
+  }
+
+  // 4. kişi giremez
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await register(page, "Fazla Kişi", invitePath);
+  await page.getByRole("button", { name: "Daveti kabul et" }).click();
+  await expect(page.getByText("ücretsiz plandaki üye sınırına ulaştı")).toBeVisible();
+
+  // Sahip panelinde 3 üye ve sınır uyarısı
+  await owner.page.reload();
+  await expect(owner.page.getByText("Üye sınırına ulaştınız")).toBeVisible();
+});

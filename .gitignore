@@ -1,0 +1,12 @@
+node_modules
+.next
+.env
+.env.local
+dist
+.expo
+apps/mobile/android
+apps/mobile/ios
+test-results
+playwright-report
+*.tsbuildinfo
+e2e-screens

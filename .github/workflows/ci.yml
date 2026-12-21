@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: toplanti
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/toplanti
+      BETTER_AUTH_SECRET: ci-icin-gizli-anahtar-en-az-32-karakter-uzunlukta
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_LIVEKIT_URL: ws://localhost:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: secret
+      CRON_SECRET: ci-cron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tip kontrolü
+        run: pnpm -r typecheck
+      - name: Birim testleri
+        run: pnpm --filter @kobi/shared test
+      - name: LiveKit sunucusunu başlat
+        run: docker run -d --network host livekit/livekit-server:v1.14 --dev --bind 0.0.0.0
+      - name: Veritabanı göçleri
+        run: pnpm --filter web db:migrate
+      - name: Web derle
+        run: pnpm --filter web build
+      - name: Tarayıcı testleri
+        working-directory: apps/web
+        run: |
+          npx playwright install --with-deps chromium
+          (pnpm start > /tmp/web.log 2>&1 &)
+          npx wait-on -t 60000 http://localhost:3000
+          E2E_CHROME_CHANNEL=chromium npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: apps/web/test-results

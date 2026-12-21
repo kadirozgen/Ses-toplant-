@@ -1,0 +1,15 @@
+import { Suspense } from "react";
+import { Logo } from "@/components/Logo";
+import { AuthForm } from "@/components/AuthForm";
+
+export default function Page() {
+  return (
+    <main className="mx-auto max-w-sm px-5 py-12">
+      <Logo />
+      <h1 className="mt-8 text-2xl font-bold">Giriş yap</h1>
+      <Suspense>
+        <AuthForm mode="login" />
+      </Suspense>
+    </main>
+  );
+}

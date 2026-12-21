@@ -1,0 +1,84 @@
+# Türkiye'deki tek bir VPS için kurulum (4 vCPU, 8 GB RAM önerilir).
+# Kullanım: deploy/README.md
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: toplanti
+      POSTGRES_USER: toplanti
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toplanti"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: { context: .., dockerfile: apps/web/Dockerfile, target: migrator }
+    environment:
+      DATABASE_URL: postgres://toplanti:${POSTGRES_PASSWORD}@postgres:5432/toplanti
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_LIVEKIT_URL: wss://${LIVEKIT_DOMAIN}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://toplanti:${POSTGRES_PASSWORD}@postgres:5432/toplanti
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET gerekli}
+      BETTER_AUTH_URL: https://${APP_DOMAIN}
+      NEXT_PUBLIC_LIVEKIT_URL: wss://${LIVEKIT_DOMAIN}
+      LIVEKIT_API_URL: http://host.docker.internal:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET gerekli}
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET gerekli}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # LiveKit UDP portları için host ağında çalışır
+  livekit:
+    image: livekit/livekit-server:v1.14
+    restart: unless-stopped
+    network_mode: host
+    command: --config /etc/livekit.yaml
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      LIVEKIT_DOMAIN: ${LIVEKIT_DOMAIN}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+  # Süresi dolan ücretsiz toplantıları dakikada bir kapatır
+  cron:
+    image: curlimages/curl:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'while true; do curl -s -X POST -H "authorization: Bearer $$CRON_SECRET" http://web:3000/api/cron/enforce > /dev/null; sleep 60; done'
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+    depends_on: [web]
+
+volumes:
+  pgdata:
+  caddy_data:
