@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { livekitRoomName } from "@/lib/livekit";
+import { authorizeModerator } from "@/lib/moderation";
 import { canModerate, findRoomByCode, resetRoomCode } from "@/lib/workspaces";
 
 const Body = z.object({ which: z.enum(["guest", "host"]).default("guest") });
@@ -11,7 +13,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const session = await auth.api.getSession({ headers: req.headers });
   const room = await findRoomByCode(code);
   if (!room) return NextResponse.json({ error: "Toplantı bulunamadı" }, { status: 404 });
-  if (!(await canModerate(room, session?.user.id))) {
+  const lk = await authorizeModerator(req.headers.get("authorization"));
+  const viaMeeting = lk?.room === livekitRoomName(room.id);
+  if (!viaMeeting && !(await canModerate(room, session?.user.id))) {
     return NextResponse.json({ error: "Yetkiniz yok" }, { status: session ? 403 : 401 });
   }
   const parsed = Body.safeParse(await req.json().catch(() => ({})));

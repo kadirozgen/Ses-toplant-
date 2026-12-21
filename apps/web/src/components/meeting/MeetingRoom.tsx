@@ -1,43 +1,44 @@
 "use client";
 import {
+  ConnectionQualityIndicator,
   RoomAudioRenderer,
   StartAudio,
   VideoTrack,
   useChat,
   useConnectionState,
-  useIsMuted,
-  useIsSpeaking,
   useLocalParticipant,
-  useParticipantAttributes,
   useParticipants,
   useTracks,
 } from "@livekit/components-react";
-import { ConnectionState, Track, type Participant } from "livekit-client";
+import { ConnectionState, Track } from "livekit-client";
+import { Lock, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { ParticipantRole } from "@kobi/shared";
 import { ChatPanel } from "./ChatPanel";
 import { ControlBar } from "./ControlBar";
-import { ParticipantList } from "./ParticipantList";
 import { Countdown } from "./Countdown";
-import { initials } from "./util";
+import { HostMenu } from "./HostMenu";
 import { InviteLink } from "./InviteLink";
+import { useMyRole, useRoomSettings } from "./ModerationContext";
+import { MutedSpeakingHint } from "./MutedSpeakingHint";
+import { ParticipantList } from "./ParticipantList";
+import { RoomEvents } from "./RoomEvents";
+import { SpeakerGrid } from "./SpeakerGrid";
 
-export function MeetingRoom(props: {
-  code: string;
-  title: string;
-  role: ParticipantRole;
-  endsAt: number | null;
-  micError: string;
-  onTimeUp: () => void;
-}) {
+export function MeetingRoom(props: { title: string; endsAt: number | null; micError: string; onTimeUp: () => void }) {
   const state = useConnectionState();
   const participants = useParticipants();
   const screenTracks = useTracks([Track.Source.ScreenShare], { onlySubscribed: false });
   const { localParticipant } = useLocalParticipant();
+  const { isHost, meta } = useMyRole();
+  const settings = useRoomSettings();
   const [panel, setPanel] = useState<"people" | "chat" | null>(null);
-  const [code, setCode] = useState(props.code);
+  // Geniş ekranda kişi listesi baştan açık: kim var, kim konuşuyor hemen görünsün
+  useEffect(() => {
+    if (window.innerWidth >= 1024) setPanel("people");
+  }, []);
   const { chatMessages, send, isSending } = useChat();
   const [seen, setSeen] = useState(0);
+
   useEffect(() => {
     if (panel === "chat") setSeen(chatMessages.length);
   }, [panel, chatMessages.length]);
@@ -50,37 +51,53 @@ export function MeetingRoom(props: {
 
   const share = screenTracks[0];
   const sharerName = share ? (share.participant.isLocal ? "Siz" : share.participant.name || share.participant.identity) : null;
+  const canSpeak = isHost || !settings.audioLock || !!meta.speak;
 
   return (
-    <div className="flex h-dvh flex-col bg-ink-900 text-slate-100">
-      <header className="flex items-center justify-between gap-3 border-b border-ink-700 px-4 py-2.5">
+    <div className="flex h-dvh flex-col bg-surface-0 text-slate-100">
+      <RoomEvents isHost={isHost} />
+      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium" data-testid="room-title">{props.title}</p>
-          <p className="text-xs text-slate-400">
+          <p className="flex items-center gap-2 truncate text-sm font-semibold sm:text-base" data-testid="room-title">
+            {settings.locked && <Lock size={14} className="shrink-0 text-amber-400" aria-label="Kilitli" />}
+            {props.title}
+          </p>
+          <p className="flex items-center gap-2 text-xs text-slate-400">
             {state === ConnectionState.Connected ? (
-              <span data-testid="participant-count">{participants.length} kişi</span>
+              <>
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-brand-500" />
+                <span data-testid="participant-count">{participants.length} kişi</span>
+              </>
             ) : state === ConnectionState.Reconnecting ? (
-              "Bağlantı yeniden kuruluyor…"
+              <span className="text-amber-300">Bağlantı yeniden kuruluyor…</span>
             ) : (
               "Bağlanıyor…"
             )}
-            {props.role === "host" && " · moderatör"}
+            {isHost && <span className="text-brand-400">· moderatör</span>}
+            {settings.audioLock && <span>· konuşma kilidi</span>}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {props.role === "host" && <InviteLink code={code} onCodeChange={setCode} />}
+          <ConnectionQualityIndicator participant={localParticipant} className="hidden h-4 w-4 sm:block" />
+          {isHost && <InviteLink />}
+          {isHost && <HostMenu />}
           {props.endsAt && <Countdown endsAt={props.endsAt} onTimeUp={props.onTimeUp} />}
         </div>
       </header>
 
-      {props.micError && <div className="bg-amber-500/15 px-4 py-2 text-sm text-amber-200">{props.micError}</div>}
+      {state === ConnectionState.Reconnecting && (
+        <div className="bg-amber-500/15 px-4 py-1.5 text-center text-xs text-amber-200" role="status">İnternet bağlantınız zayıf, yeniden bağlanılıyor…</div>
+      )}
+      {props.micError && <div className="bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-200">{props.micError}</div>}
 
-      <div className="flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col items-center justify-center p-3">
+      <div className="relative flex min-h-0 flex-1 gap-3 px-3 sm:px-4">
+        <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-2">
           {share ? (
-            <div className="flex h-full w-full flex-col">
-              <p className="mb-2 text-sm text-slate-300" data-testid="screen-share-label">{sharerName} ekranını paylaşıyor</p>
-              <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-black">
+            <div className="flex h-full w-full flex-col gap-3">
+              <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/5 bg-black">
+                <p className="absolute left-3 top-3 z-10 rounded-full bg-black/60 px-3 py-1 text-xs text-slate-200 backdrop-blur" data-testid="screen-share-label">
+                  {sharerName} ekranını paylaşıyor
+                </p>
                 {share.participant.isLocal ? (
                   <div className="grid h-full place-items-center text-center text-slate-300">
                     <div>
@@ -92,6 +109,7 @@ export function MeetingRoom(props: {
                   <VideoTrack trackRef={share} className="h-full w-full object-contain" data-testid="screen-share-video" />
                 )}
               </div>
+              <SpeakerGrid compact />
             </div>
           ) : (
             <SpeakerGrid />
@@ -99,69 +117,34 @@ export function MeetingRoom(props: {
         </main>
 
         {panel && (
-          <aside className="absolute inset-0 z-20 flex flex-col bg-ink-800 lg:static lg:w-80 lg:border-l lg:border-ink-700">
-            <div className="flex border-b border-ink-700 text-sm">
+          <aside className="absolute inset-x-0 bottom-0 top-0 z-30 flex flex-col overflow-hidden rounded-t-2xl border border-white/5 bg-surface-1 shadow-2xl lg:static lg:my-2 lg:w-80 lg:rounded-2xl">
+            <div className="flex items-center border-b border-line text-sm">
               {(["people", "chat"] as const).map((p) => (
                 <button
                   key={p}
-                  className={`flex-1 px-3 py-2.5 ${panel === p ? "border-b-2 border-brand-500 font-medium" : "text-slate-400"}`}
+                  className={`flex-1 px-3 py-3 transition ${panel === p ? "border-b-2 border-brand-500 font-medium text-white" : "text-slate-400 hover:text-slate-200"}`}
                   onClick={() => setPanel(p)}
                 >
-                  {p === "people" ? `Katılımcılar (${participants.length})` : "Sohbet"}
+                  {p === "people" ? `Katılımcılar (${participants.length})` : `Sohbet${unread && panel !== "chat" ? ` (${unread})` : ""}`}
                 </button>
               ))}
-              <button className="px-3 text-slate-400 lg:hidden" onClick={() => setPanel(null)} aria-label="Paneli kapat">✕</button>
+              <button className="px-3 text-slate-400 hover:text-white lg:hidden" onClick={() => setPanel(null)} aria-label="Paneli kapat">
+                <X size={18} />
+              </button>
             </div>
             <div className={panel === "people" ? "min-h-0 flex-1 overflow-y-auto" : "hidden"}>
-              <ParticipantList code={code} isHost={props.role === "host"} />
+              <ParticipantList />
             </div>
-            {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} />}
+            {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} disabled={!isHost && !settings.guestChat} />}
           </aside>
         )}
       </div>
 
-      <ControlBar
-        panel={panel}
-        unread={unread}
-        onTogglePanel={(p) => setPanel((cur) => (cur === p ? null : p))}
-        someoneElseSharing={!!share && !share.participant.isLocal}
-      />
+      <ControlBar panel={panel} unread={unread} onTogglePanel={(p) => setPanel((cur) => (cur === p ? null : p))} someoneElseSharing={!!share && !share.participant.isLocal} />
+      <MutedSpeakingHint allowed={canSpeak} />
       <RoomAudioRenderer />
-      <StartAudio label="Sesi açmak için dokunun" className="!fixed bottom-24 left-1/2 z-30 -translate-x-1/2 !rounded-full !bg-brand-600 !px-5 !py-2.5" />
+      <StartAudio label="Sesi açmak için dokunun" className="!fixed bottom-28 left-1/2 z-30 -translate-x-1/2 !rounded-full !bg-brand-600 !px-5 !py-2.5" />
       <span hidden data-testid="local-identity">{localParticipant.identity}</span>
-    </div>
-  );
-}
-
-function SpeakerGrid() {
-  const participants = useParticipants();
-  return (
-    <div className="grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-      {participants.map((p) => (
-        <SpeakerTile key={p.identity} participant={p} />
-      ))}
-    </div>
-  );
-}
-
-function SpeakerTile({ participant }: { participant: Participant }) {
-  const speaking = useIsSpeaking(participant);
-  const muted = useIsMuted({ participant, source: Track.Source.Microphone });
-  const { attributes } = useParticipantAttributes({ participant });
-  const name = participant.name || participant.identity;
-  return (
-    <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl bg-ink-800 p-3" data-testid="speaker-tile">
-      <div
-        className={`grid h-16 w-16 place-items-center rounded-full bg-ink-700 text-xl font-semibold transition ${speaking ? "ring-4 ring-brand-500" : ""}`}
-      >
-        {initials(name)}
-      </div>
-      <p className="max-w-full truncate text-sm">
-        {attributes?.hand === "1" && <span aria-label="El kaldırdı">✋ </span>}
-        {name}
-        {participant.isLocal && " (siz)"}
-      </p>
-      {muted && <p className="text-xs text-slate-400">Sessizde</p>}
     </div>
   );
 }

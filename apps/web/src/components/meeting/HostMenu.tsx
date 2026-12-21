@@ -1,0 +1,74 @@
+"use client";
+import { Settings2 } from "lucide-react";
+import type { RoomSettings } from "@kobi/shared";
+import { useModerate, useRoomSettings } from "./ModerationContext";
+import { Menu, MenuItem, MenuSeparator } from "./Menu";
+import { useToast } from "./Toasts";
+
+const TOGGLES: { key: keyof RoomSettings; label: string; hint: string; on: string; off: string }[] = [
+  { key: "locked", label: "Kapıyı kilitle", hint: "Yeni kimse giremez", on: "Toplantı kilitlendi", off: "Kilit açıldı" },
+  { key: "audioLock", label: "Sadece söz verdiğim konuşsun", hint: "Misafirler söz isteyip bekler", on: "Söz verilene kadar misafirler sessiz", off: "Herkes konuşabilir" },
+  { key: "muteOnEntry", label: "Gelenler sessiz girsin", hint: "Yeni gelenin sesi kapalı başlar", on: "Gelenler sessiz girecek", off: "Gelenler sesli girecek" },
+  { key: "guestChat", label: "Misafirler yazışabilsin", hint: "Kapalıysa sadece moderatör yazar", on: "Herkes yazabilir", off: "Sadece moderatörler yazabilir" },
+  { key: "guestScreenShare", label: "Misafirler ekran paylaşabilsin", hint: "Kapalıysa sadece moderatör paylaşır", on: "Misafirler paylaşabilir", off: "Sadece moderatörler paylaşır" },
+];
+
+export function HostMenu() {
+  const settings = useRoomSettings();
+  const moderate = useModerate();
+  const toast = useToast();
+
+  const run = async (a: Parameters<typeof moderate>[0], done: string) => {
+    const err = await moderate(a);
+    toast(err ? { text: err, tone: "warn" } : { text: done });
+  };
+
+  return (
+    <Menu
+      label="Moderatör ayarları"
+      testId="host-menu"
+      trigger={
+        <span className="flex items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/10 hover:bg-brand-500">
+          <Settings2 size={16} /> Yönetim
+        </span>
+      }
+    >
+      {(close) => (
+        <div className="w-80 text-base">
+          <MenuItem testId="mute-all" onClick={() => { close(); run({ action: "mute_all" }, "Herkesin sesi kapatıldı"); }}>Herkesin sesini kapat</MenuItem>
+          <MenuItem onClick={() => { close(); run({ action: "lower_all_hands" }, "Tüm eller indirildi"); }}>Tüm elleri indir</MenuItem>
+          <MenuSeparator />
+          {TOGGLES.map((t) => {
+            const value = settings[t.key];
+            return (
+              <label key={t.key} className="flex cursor-pointer items-start gap-3 px-3.5 py-2 hover:bg-white/5">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-5 w-5 accent-[#12a37f]"
+                  checked={value}
+                  data-testid={`setting-${t.key}`}
+                  onChange={() => run({ action: "settings", settings: { [t.key]: !value } }, !value ? t.on : t.off)}
+                />
+                <span>
+                  <span className="block text-slate-200">{t.label}</span>
+                  {t.hint && <span className="block text-sm text-slate-400">{t.hint}</span>}
+                </span>
+              </label>
+            );
+          })}
+          <MenuSeparator />
+          <MenuItem
+            danger
+            testId="end-for-all"
+            onClick={() => {
+              close();
+              if (window.confirm("Toplantı herkes için bitirilsin mi?")) run({ action: "end" }, "Toplantı bitirildi");
+            }}
+          >
+            Toplantıyı herkes için bitir
+          </MenuItem>
+        </div>
+      )}
+    </Menu>
+  );
+}

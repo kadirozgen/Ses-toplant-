@@ -43,7 +43,7 @@ export function RoomScreen({ join, onLeave }: { join: JoinResponse; onLeave: (r:
       serverUrl={join.serverUrl}
       token={join.token}
       connect
-      audio
+      audio={!join.muteOnEntry}
       video={false}
       options={{ adaptiveStream: { pixelDensity: "screen" }, dynacast: true }}
     >

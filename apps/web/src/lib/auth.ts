@@ -15,6 +15,8 @@ export const auth = betterAuth({
   // Apple girişi form POST ile döner
   trustedOrigins: ["https://appleid.apple.com"],
   account: { accountLinking: { enabled: true, trustedProviders: ["google", "microsoft", "apple"] } },
+  // Cloudflare + ters vekil arkasında gerçek istemci IP'si (hız sınırı kişi başı çalışsın)
+  advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for", "x-real-ip"] } },
   plugins: [nextCookies()],
 });
 

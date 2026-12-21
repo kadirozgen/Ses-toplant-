@@ -6,7 +6,9 @@ export function ChatPanel({
   messages,
   send,
   isSending,
+  disabled = false,
 }: {
+  disabled?: boolean;
   messages: ReceivedChatMessage[];
   send: (text: string) => Promise<unknown>;
   isSending: boolean;
@@ -32,8 +34,11 @@ export function ChatPanel({
         ))}
         <div ref={endRef} />
       </ul>
+      {disabled ? (
+        <p className="border-t border-line p-3 text-center text-xs text-slate-400" data-testid="chat-disabled">Moderatör sohbeti misafirlere kapattı.</p>
+      ) : (
       <form
-        className="flex gap-2 border-t border-ink-700 p-3"
+        className="flex gap-2 border-t border-line p-3"
         onSubmit={async (e) => {
           e.preventDefault();
           const t = text.trim();
@@ -43,7 +48,7 @@ export function ChatPanel({
         }}
       >
         <input
-          className="input border-ink-700 bg-ink-900 text-slate-100"
+          className="input border-line bg-surface-1 text-slate-100 focus:ring-brand-500/20"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Mesaj yazın"
@@ -52,6 +57,7 @@ export function ChatPanel({
         />
         <button className="btn-primary" type="submit" disabled={isSending || !text.trim()}>Gönder</button>
       </form>
+      )}
     </div>
   );
 }

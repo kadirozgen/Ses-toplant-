@@ -7,6 +7,9 @@ import { useEffect, useMemo, useState } from "react";
 import { JOIN_ERROR_MESSAGES, type JoinErrorResponse, type JoinResponse } from "@kobi/shared";
 import { Logo } from "@/components/Logo";
 import { MeetingRoom } from "./MeetingRoom";
+import { ModerationProvider } from "./ModerationContext";
+import { PreJoin } from "./PreJoin";
+import { ToastProvider } from "./Toasts";
 
 type Phase =
   | { kind: "prejoin" }
@@ -15,24 +18,29 @@ type Phase =
   | { kind: "left"; reason?: DisconnectReason; timeUp?: boolean };
 
 const NAME_KEY = "toplanti:name";
+const MIC_KEY = "toplanti:mic";
 
-export function Meeting({ code, title, defaultName, signedIn }: { code: string; title: string; defaultName: string; signedIn: boolean }) {
+export function Meeting({ code: initialCode, title, defaultName, signedIn }: { code: string; title: string; defaultName: string; signedIn: boolean }) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
+  const [code, setCode] = useState(initialCode);
   const [name, setName] = useState(defaultName);
+  const [deviceId, setDeviceId] = useState("");
+  const [joinMuted, setJoinMuted] = useState(false);
   const [error, setError] = useState("");
   const [micError, setMicError] = useState("");
 
   useEffect(() => {
     if (!defaultName) setName((current) => current || (localStorage.getItem(NAME_KEY) ?? ""));
+    setDeviceId(localStorage.getItem(MIC_KEY) ?? "");
   }, [defaultName]);
 
   const roomOptions = useMemo<RoomOptions>(
     () => ({
       adaptiveStream: true,
       dynacast: true,
-      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, deviceId: deviceId || undefined },
     }),
-    [],
+    [deviceId],
   );
 
   async function join() {
@@ -40,6 +48,7 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
     setMicError("");
     setPhase({ kind: "joining" });
     localStorage.setItem(NAME_KEY, name.trim());
+    localStorage.setItem(MIC_KEY, deviceId);
     const res = await fetch(`/api/rooms/${code}/join`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -64,7 +73,7 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
         serverUrl={j.serverUrl}
         token={j.token}
         connect
-        audio
+        audio={!joinMuted && !j.muteOnEntry}
         video={false}
         options={roomOptions}
         onMediaDeviceFailure={() => setMicError("Mikrofona erişilemedi. Tarayıcı izinlerini kontrol edin; yine de dinleyebilirsiniz.")}
@@ -72,14 +81,11 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
         className="h-dvh"
         data-lk-theme="default"
       >
-        <MeetingRoom
-          code={code}
-          title={j.roomTitle}
-          role={j.role}
-          endsAt={j.endsAt}
-          micError={micError}
-          onTimeUp={() => setPhase({ kind: "left", timeUp: true })}
-        />
+        <ToastProvider>
+          <ModerationProvider token={j.token} code={code} setCode={setCode}>
+            <MeetingRoom title={j.roomTitle} endsAt={j.endsAt} micError={micError} onTimeUp={() => setPhase({ kind: "left", timeUp: true })} />
+          </ModerationProvider>
+        </ToastProvider>
       </LiveKitRoom>
     );
   }
@@ -106,7 +112,7 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
   return (
     <Shell title={title}>
       <h1 className="text-xl font-bold">Toplantıya katıl</h1>
-      <p className="mt-1 text-sm text-slate-600">Mikrofon izni istenecek. Kamera kullanılmaz.</p>
+      <p className="mt-1 text-sm text-slate-600">Kamera kullanılmaz, yalnızca ses ve ekran paylaşımı.</p>
       <form
         className="mt-5 space-y-4"
         onSubmit={(e) => {
@@ -127,8 +133,9 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
             autoFocus
           />
         </div>
+        <PreJoin deviceId={deviceId} onDeviceChange={setDeviceId} muted={joinMuted} onMutedChange={setJoinMuted} />
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
-        <button className="btn-primary w-full" type="submit" disabled={phase.kind === "joining" || !name.trim()}>
+        <button className="btn-primary w-full py-3 text-base" type="submit" disabled={phase.kind === "joining" || !name.trim()}>
           {phase.kind === "joining" ? "Bağlanıyor…" : "Katıl"}
         </button>
       </form>
@@ -138,11 +145,11 @@ export function Meeting({ code, title, defaultName, signedIn }: { code: string; 
 
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="min-h-dvh bg-ink-900 px-5 py-8">
+    <main className="min-h-dvh bg-surface-0 bg-[radial-gradient(ellipse_at_top,rgba(18,163,127,0.18),transparent_60%)] px-5 py-8">
       <div className="mx-auto max-w-md">
         <Logo dark />
         <p className="mt-8 text-sm text-slate-400">{title}</p>
-        <div className="card mt-2">{children}</div>
+        <div className="card mt-2 rounded-2xl p-6 shadow-2xl">{children}</div>
       </div>
     </main>
   );

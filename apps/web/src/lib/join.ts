@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { checkJoin, planLimits, type JoinErrorResponse, type JoinResponse, type ParticipantRole } from "@kobi/shared";
+import { checkJoin, parseRoomSettings, planLimits, type JoinErrorResponse, type JoinResponse, type ParticipantRole } from "@kobi/shared";
 import { createJoinToken, livekitPublicUrl, livekitRoomName, roomService } from "./livekit";
 import { findRoomByCode, getMembership } from "./workspaces";
 
@@ -48,6 +48,11 @@ export async function joinRoom(opts: { code: string; displayName?: string; user?
     return { ok: false, status: 403, data: { code: decision.reason, error: decision.reason } };
   }
 
+  const settings = parseRoomSettings(existing?.metadata);
+  if (existing && settings.locked && role === "guest") {
+    return { ok: false, status: 403, data: { code: "locked", error: "locked" } };
+  }
+
   if (!existing) {
     await rs.createRoom({
       name: lkName,
@@ -57,7 +62,7 @@ export async function joinRoom(opts: { code: string; displayName?: string; user?
     });
   }
 
-  const token = await createJoinToken({ roomName: lkName, identity, name, role, ttlSeconds: 4 * 60 * 60 });
+  const token = await createJoinToken({ roomName: lkName, identity, name, meta: { role }, settings, ttlSeconds: 12 * 60 * 60 });
   return {
     ok: true,
     data: {
@@ -68,6 +73,7 @@ export async function joinRoom(opts: { code: string; displayName?: string; user?
       role,
       plan: found.plan,
       endsAt: decision.endsAt,
+      muteOnEntry: role === "guest" && settings.muteOnEntry,
     },
   };
 }

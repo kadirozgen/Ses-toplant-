@@ -40,3 +40,17 @@ export async function joinMeeting(page: Page, path: string, name?: string) {
   await page.getByRole("button", { name: "Katıl" }).click();
   await expect(page.getByTestId("room-title")).toBeVisible();
 }
+
+/** Moderatör, katılımcı listesindeki kişinin "Yönet" menüsünden bir işlem seçer */
+export async function modAction(page: Page, name: string, act: string) {
+  const row = page.locator(`[data-testid="participant-row"][data-name="${name}"]`);
+  await row.getByTestId("participant-menu").click();
+  await page.getByTestId(`act-${act}`).click();
+}
+
+/** Moderatörün "Yönetim" menüsünden bir ayar ya da işlem */
+export async function hostMenu(page: Page, testId: string) {
+  await page.getByTestId("host-menu").click();
+  await page.getByTestId(testId).click();
+  await page.keyboard.press("Escape");
+}

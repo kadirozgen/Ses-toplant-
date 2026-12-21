@@ -31,11 +31,13 @@ export interface JoinResponse {
   plan: string;
   /** ms cinsinden bitiş zamanı, sınırsızsa null */
   endsAt: number | null;
+  /** Moderatör "girişte sessiz" ayarını açtıysa mikrofon kapalı başlar */
+  muteOnEntry: boolean;
 }
 
 export interface JoinErrorResponse {
   error: string;
-  code: "not_found" | "room_full" | "time_over" | "bad_request";
+  code: "not_found" | "room_full" | "time_over" | "bad_request" | "locked";
 }
 
 export const JOIN_ERROR_MESSAGES: Record<JoinErrorResponse["code"], string> = {
@@ -43,4 +45,5 @@ export const JOIN_ERROR_MESSAGES: Record<JoinErrorResponse["code"], string> = {
   room_full: "Toplantı dolu. Ücretsiz planda en fazla 10 kişi katılabilir.",
   time_over: "Bu toplantının süresi doldu. Ücretsiz planda toplantılar 60 dakika sürer.",
   bad_request: "Lütfen adınızı girin.",
+  locked: "Moderatör toplantıyı kilitledi. Yeni katılım şu an kapalı.",
 };

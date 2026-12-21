@@ -1,5 +1,5 @@
 import { devices, expect, test } from "@playwright/test";
-import { joinMeeting, newUserWithWorkspace } from "./helpers";
+import { hostMenu, joinMeeting, modAction, newUserWithWorkspace } from "./helpers";
 
 test("moderatör ve misafir: ses, sohbet, el kaldırma, ekran paylaşımı, sessize alma, çıkarma", async ({ browser }) => {
   const host = await newUserWithWorkspace(browser);
@@ -18,7 +18,7 @@ test("moderatör ve misafir: ses, sohbet, el kaldırma, ekran paylaşımı, sess
   await expect(host.page.locator('[data-testid="participant-row"][data-name="Misafir Ayşe"]')).toContainText("Misafir");
 
   // Mikrofon yayınlanıyor mu? Misafirin mikrofonu açık görünmeli
-  await expect(guest.getByTestId("mic-toggle")).toContainText("Sessize al");
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesimi kapat");
   await expect(host.page.locator('[data-testid="participant-row"][data-name="Misafir Ayşe"] [data-testid="muted"]')).toHaveCount(0);
   // Ses gerçekten karşı tarafa ulaşıyor mu? Her iki tarafta da çalan bir <audio> olmalı
   for (const p of [host.page, guest]) {
@@ -58,18 +58,19 @@ test("moderatör ve misafir: ses, sohbet, el kaldırma, ekran paylaşımı, sess
 
   // Moderatör misafiri sessize alır
   const guestRow = host.page.locator('[data-testid="participant-row"][data-name="Misafir Ayşe"]');
-  await guestRow.getByRole("button", { name: "Sustur" }).click();
-  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesi aç");
+  await modAction(host.page, "Misafir Ayşe", "mute");
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesimi aç");
   await expect(guestRow.getByTestId("muted")).toBeVisible();
 
   // Misafir moderasyon yapamaz (API reddeder)
-  const res = await guest.request.post(`/api${host.roomPath.replace("/t/", "/rooms/")}/moderate`, {
-    data: { action: "remove", identity: "x" },
-  });
+  const res = await guest.request.post("/api/moderate", { data: { action: "remove", identity: "x" } });
   expect(res.status()).toBe(401);
+  // Misafirin kendi toplantı jetonuyla da olmaz (moderatör değil)
+  await expect(guest.getByTestId("host-menu")).toHaveCount(0);
 
   // Moderatör misafiri çıkarır
-  await guestRow.getByRole("button", { name: "Çıkar" }).click();
+  host.page.once("dialog", (d) => d.accept());
+  await modAction(host.page, "Misafir Ayşe", "remove");
   await expect(guest.getByTestId("left-message")).toHaveText("Moderatör sizi toplantıdan çıkardı.");
   await expect(host.page.getByTestId("participant-count")).toHaveText("1 kişi");
 
@@ -136,8 +137,8 @@ test("moderatör toplantı içinden linki paylaşır ve yeniler; eski link çal�
 
   // Moderatör yenilemeden sonra da moderasyon yapabilir
   await host.page.keyboard.press("Escape");
-  await host.page.locator('[data-testid="participant-row"][data-name="Yeni Linkli"]').getByRole("button", { name: "Sustur" }).click();
-  await expect(newcomer.getByTestId("mic-toggle")).toContainText("Sesi aç");
+  await modAction(host.page, "Yeni Linkli", "mute");
+  await expect(newcomer.getByTestId("mic-toggle")).toContainText("Sesimi aç");
 
   // Misafir link yenileyemez
   const r = await guest.request.post(`/api${newPath.replace("/t/", "/rooms/")}/reset-link`);
@@ -164,8 +165,8 @@ test("moderatör linkiyle gelen hesapsız kişi moderatör olur; link yenileninc
   await expect(mod.getByTestId("participant-count")).toHaveText("2 kişi");
 
   // Hesapsız moderatör susturabilir
-  await mod.locator('[data-testid="participant-row"][data-name="Misafir Kişi"]').getByRole("button", { name: "Sustur" }).click();
-  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesi aç");
+  await modAction(mod, "Misafir Kişi", "mute");
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesimi aç");
 
   // Moderatör toplantıda iki linki de görür
   await mod.getByTestId("invite-toggle").click();
@@ -179,4 +180,54 @@ test("moderatör linkiyle gelen hesapsız kişi moderatör olur; link yenileninc
   expect(r.status()).toBe(404);
   // Misafir linki değişmedi
   await expect(owner.page.getByTestId("room-url").first()).toContainText(owner.roomPath);
+});
+
+test("moderatörün tam yetkisi: herkesi sessize al, söz verme, sohbet kapatma, kilit, moderatör yapma, herkes için bitirme", async ({ browser }) => {
+  const host = await newUserWithWorkspace(browser, "Yetkili Kişi", "Yetki A.Ş.");
+  await joinMeeting(host.page, host.roomPath);
+  const gCtx = await browser.newContext();
+  const guest = await gCtx.newPage();
+  await joinMeeting(guest, host.roomPath, "Misafir Ali");
+  await expect(host.page.getByTestId("participant-count")).toHaveText("2 kişi");
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesimi kapat");
+
+  // Herkesin sesini kapat
+  await hostMenu(host.page, "mute-all");
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesimi aç");
+
+  // Sadece söz verilen konuşsun: misafir mikrofonu açamaz
+  await hostMenu(host.page, "setting-audioLock");
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Söz bekleyin");
+  await guest.getByTestId("hand-toggle").click();
+  await expect(host.page.locator('[data-testid="participant-row"][data-name="Misafir Ali"] [data-testid="hand-raised"]')).toBeVisible();
+  await host.page.screenshot({ path: "e2e-screens/4-moderator-soz-isteyen.png" });
+  await modAction(host.page, "Misafir Ali", "allow-speak");
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesimi aç");
+  await guest.getByTestId("mic-toggle").click();
+  await expect(guest.getByTestId("mic-toggle")).toContainText("Sesimi kapat");
+
+  // Misafir yazışmayı kapat
+  await hostMenu(host.page, "setting-guestChat");
+  await guest.getByTestId("chat-toggle").click();
+  await expect(guest.getByTestId("chat-disabled")).toBeVisible();
+
+  // Kapıyı kilitle: yeni misafir giremez, moderatör linki girebilir
+  await hostMenu(host.page, "setting-locked");
+  await expect(host.page.getByLabel("Kilitli")).toBeVisible();
+  const r = await guest.request.post(`/api${host.roomPath.replace("/t/", "/rooms/")}/join`, { data: { name: "Geç Kalan" } });
+  expect(r.status()).toBe(403);
+  expect((await r.json()).code).toBe("locked");
+
+  // Misafiri moderatör yap
+  await modAction(host.page, "Misafir Ali", "promote");
+  await expect(guest.getByText("· moderatör")).toBeVisible();
+  await expect(guest.getByTestId("host-menu")).toBeVisible();
+  await guest.screenshot({ path: "e2e-screens/5-moderator-yapildi.png" });
+
+  // Toplantıyı herkes için bitir
+  host.page.once("dialog", (d) => d.accept());
+  await host.page.getByTestId("host-menu").click();
+  await host.page.getByTestId("end-for-all").click();
+  await expect(guest.getByTestId("left-message")).toHaveText("Toplantı sona erdi.");
+  await expect(host.page.getByTestId("left-message")).toHaveText("Toplantı sona erdi.");
 });

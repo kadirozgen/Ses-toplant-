@@ -17,3 +17,18 @@ export function canShareScreen() {
   const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   return !mobile && typeof navigator.mediaDevices?.getDisplayMedia === "function";
 }
+
+const AVATAR_COLORS = ["#0ea5e9", "#8b5cf6", "#f59e0b", "#ec4899", "#14b8a6", "#ef4444", "#6366f1", "#84cc16", "#f97316", "#06b6d4"];
+
+/** İsimden sabit avatar rengi */
+export function avatarColor(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+/** Klavye kısayolları yazı alanlarında çalışmasın */
+export function isTypingTarget(t: EventTarget | null) {
+  const el = t as HTMLElement | null;
+  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+}

@@ -20,7 +20,7 @@ export function Countdown({ endsAt, onTimeUp }: { endsAt: number; onTimeUp: () =
   const warn = left < 5 * 60000;
   return (
     <div
-      className={`shrink-0 rounded-full px-3 py-1 font-mono text-xs ${warn ? "bg-amber-500/20 text-amber-200" : "bg-ink-700 text-slate-300"}`}
+      className={`shrink-0 rounded-full px-3 py-1 font-mono text-xs ${warn ? "bg-amber-500/20 text-amber-200" : "bg-surface-3 text-slate-300"}`}
       title="Ücretsiz planda toplantılar 60 dakika sürer"
       data-testid="countdown"
     >

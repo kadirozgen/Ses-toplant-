@@ -1,5 +1,5 @@
-import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
-import type { ParticipantRole } from "@kobi/shared";
+import { AccessToken, RoomServiceClient, TokenVerifier, TrackSource } from "livekit-server-sdk";
+import { permissionsFor, type ParticipantMeta, type PublishSource, type RoomSettings } from "@kobi/shared";
 
 function env(name: string, fallback?: string) {
   const v = process.env[name] ?? fallback;
@@ -25,29 +25,60 @@ export function roomService() {
 export const livekitRoomName = (roomId: string) => `r_${roomId}`;
 export const roomIdFromLivekitName = (name: string) => (name.startsWith("r_") ? name.slice(2) : null);
 
+const SOURCE_MAP: Record<PublishSource, TrackSource> = {
+  microphone: TrackSource.MICROPHONE,
+  screen_share: TrackSource.SCREEN_SHARE,
+  screen_share_audio: TrackSource.SCREEN_SHARE_AUDIO,
+};
+
+/** Rol ve oda ayarlarından LiveKit izinleri (kamera ilk sürümde hiç yok) */
+export function livekitPermission(meta: ParticipantMeta, settings: RoomSettings) {
+  const p = permissionsFor(meta, settings);
+  return {
+    canSubscribe: p.canSubscribe,
+    canPublish: p.canPublish,
+    canPublishData: p.canPublishData,
+    canUpdateMetadata: p.canUpdateMetadata,
+    canPublishSources: p.sources.map((s) => SOURCE_MAP[s]),
+  };
+}
+
 export async function createJoinToken(opts: {
   roomName: string;
   identity: string;
   name: string;
-  role: ParticipantRole;
+  meta: ParticipantMeta;
+  settings: RoomSettings;
   ttlSeconds: number;
 }) {
   const at = new AccessToken(apiKey(), apiSecret(), {
     identity: opts.identity,
     name: opts.name,
     ttl: opts.ttlSeconds,
-    metadata: JSON.stringify({ role: opts.role }),
+    metadata: JSON.stringify(opts.meta),
   });
+  const perm = livekitPermission(opts.meta, opts.settings);
   at.addGrant({
     room: opts.roomName,
     roomJoin: true,
-    canPublish: true,
+    canPublish: perm.canPublish,
     canSubscribe: true,
-    canPublishData: true,
+    canPublishData: perm.canPublishData,
     // El kaldırma katılımcı özniteliğiyle yapılır
     canUpdateOwnMetadata: true,
-    // İlk sürümde kamera yok: yalnızca mikrofon ve ekran paylaşımı
-    canPublishSources: [TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO],
+    canPublishSources: perm.canPublishSources,
   });
   return at.toJwt();
+}
+
+/** İstemcinin gönderdiği LiveKit token'ını doğrular: kimlik ve oda */
+export async function verifyJoinToken(token: string) {
+  try {
+    const claims = await new TokenVerifier(apiKey(), apiSecret()).verify(token);
+    const room = claims.video?.room;
+    if (!claims.sub || !room) return null;
+    return { identity: claims.sub, room };
+  } catch {
+    return null;
+  }
 }

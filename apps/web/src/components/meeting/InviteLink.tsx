@@ -1,11 +1,14 @@
 "use client";
 import { Link2, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useModerationContext } from "./ModerationContext";
 
 type Links = { guest: string; host: string | null };
 
 /** Moderatör için: misafir ve moderatör linklerini kopyalama ve yenileme. */
-export function InviteLink({ code, onCodeChange }: { code: string; onCodeChange: (code: string) => void }) {
+export function InviteLink() {
+  const { code, setCode: onCodeChange, token } = useModerationContext();
+  const auth = { authorization: `Bearer ${token}` };
   const [open, setOpen] = useState(false);
   const [links, setLinks] = useState<Links | null>(null);
   const [error, setError] = useState("");
@@ -13,10 +16,11 @@ export function InviteLink({ code, onCodeChange }: { code: string; onCodeChange:
 
   useEffect(() => {
     if (!open) return;
-    fetch(`/api/rooms/${code}/links`)
+    fetch(`/api/rooms/${code}/links`, { headers: auth })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: Links | null) => (d ? setLinks(d) : setError("Linkler alınamadı.")))
       .catch(() => setError("Linkler alınamadı."));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, code]);
 
   // Dışarı tıklayınca ya da Esc ile kapanır
@@ -40,7 +44,7 @@ export function InviteLink({ code, onCodeChange }: { code: string; onCodeChange:
     setError("");
     const res = await fetch(`/api/rooms/${code}/reset-link`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...auth },
       body: JSON.stringify({ which }),
     }).catch(() => null);
     const data = res?.ok ? ((await res.json()) as { code: string }) : null;
@@ -59,14 +63,14 @@ export function InviteLink({ code, onCodeChange }: { code: string; onCodeChange:
   return (
     <div className="relative" ref={box}>
       <button
-        className="flex items-center gap-1.5 rounded-full bg-ink-700 px-3 py-1 text-xs hover:bg-ink-800"
+        className="flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-white/5 hover:bg-white/10"
         onClick={() => setOpen((o) => !o)}
         data-testid="invite-toggle"
       >
         <Link2 size={14} /> Davet linki
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-80 space-y-4 rounded-xl border border-ink-700 bg-ink-800 p-4 shadow-xl">
+        <div className="absolute right-0 z-40 mt-2 w-80 space-y-4 rounded-xl border border-line bg-surface-2 p-4 shadow-xl">
           {!links && !error && <p className="text-sm text-slate-400">Yükleniyor…</p>}
           {links && (
             <>
@@ -102,7 +106,7 @@ function LinkBlock({ title, hint, url, testId, onReset }: { title: string; hint:
     <div>
       <p className="text-sm font-medium">{title}</p>
       <p className="text-xs text-slate-400">{hint}</p>
-      <p className="mt-2 break-all rounded-lg bg-ink-900 px-3 py-2 font-mono text-xs" data-testid={testId}>{url}</p>
+      <p className="mt-2 break-all rounded-lg bg-surface-1 px-3 py-2 font-mono text-xs" data-testid={testId}>{url}</p>
       <div className="mt-2 flex gap-2">
         <button
           className="btn-primary flex-1 py-1.5"
@@ -114,7 +118,7 @@ function LinkBlock({ title, hint, url, testId, onReset }: { title: string; hint:
         >
           {copied ? "Kopyalandı" : "Kopyala"}
         </button>
-        <button className="btn flex-1 border border-ink-700 py-1.5 text-slate-200 hover:bg-ink-700" onClick={onReset} data-testid={`${testId}-reset`}>
+        <button className="btn flex-1 border border-line py-1.5 text-slate-200 hover:bg-white/5" onClick={onReset} data-testid={`${testId}-reset`}>
           <RefreshCw size={14} /> Yenile
         </button>
       </div>

@@ -1,8 +1,10 @@
 "use client";
-import { useLocalParticipant, useParticipantAttributes, useRoomContext } from "@livekit/components-react";
-import { Hand, LogOut, MessageSquare, Mic, MicOff, MonitorUp, MonitorX, Users } from "lucide-react";
-import { useEffect, useState } from "react";
-import { canShareScreen } from "./util";
+import { useLocalParticipant, useLocalParticipantPermissions, useParticipantAttributes, useRoomContext } from "@livekit/components-react";
+
+import { Hand, Lock, LogOut, MessageSquare, Mic, MicOff, MonitorUp, MonitorX, Users } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useToast } from "./Toasts";
+import { canShareScreen, isTypingTarget } from "./util";
 
 export function ControlBar({
   panel,
@@ -17,98 +19,128 @@ export function ControlBar({
 }) {
   const room = useRoomContext();
   const { localParticipant, isMicrophoneEnabled, isScreenShareEnabled } = useLocalParticipant();
+  const perms = useLocalParticipantPermissions();
   const { attributes } = useParticipantAttributes({ participant: localParticipant });
+  const toast = useToast();
   const handUp = attributes?.hand === "1";
   const [screenSupported, setScreenSupported] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+
+  // 2 = MICROPHONE, 3 = SCREEN_SHARE (LiveKit TrackSource)
+  const sources = perms?.canPublishSources ?? [];
+  const canMic = !perms || (perms.canPublish && (sources.length === 0 || sources.includes(2)));
+  const canScreen = !perms || (perms.canPublish && (sources.length === 0 || sources.includes(3)));
 
   useEffect(() => {
     setScreenSupported(canShareScreen());
   }, []);
 
-  async function run(key: string, fn: () => Promise<unknown>) {
-    setBusy(key);
-    setNotice("");
-    try {
-      await fn();
-    } catch (e) {
-      const name = (e as Error)?.name;
-      if (key === "mic") setNotice("Mikrofon açılamadı. Tarayıcı izinlerini kontrol edin.");
-      else if (key === "screen" && name !== "NotAllowedError" && name !== "AbortError") setNotice("Ekran paylaşımı başlatılamadı.");
-    } finally {
-      setBusy(null);
-    }
-  }
+  const run = useCallback(
+    async (key: string, fn: () => Promise<unknown>) => {
+      setBusy(key);
+      try {
+        await fn();
+      } catch (e) {
+        const name = (e as Error)?.name;
+        if (key === "mic") toast({ text: "Mikrofon açılamadı. Tarayıcı izinlerini kontrol edin.", tone: "warn" });
+        else if (key === "screen" && name !== "NotAllowedError" && name !== "AbortError") toast({ text: "Ekran paylaşımı başlatılamadı.", tone: "warn" });
+      } finally {
+        setBusy(null);
+      }
+    },
+    [toast],
+  );
 
-  const base = "flex flex-col items-center gap-1 rounded-xl px-3 py-2 text-xs transition disabled:opacity-50 min-w-16";
-  const off = "bg-ink-700 hover:bg-ink-800";
+  const toggleMic = useCallback(() => {
+    if (!canMic) return toast({ text: "Moderatör söz verince konuşabilirsiniz. Söz iste düğmesine basın.", tone: "warn" });
+    run("mic", () => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled));
+  }, [canMic, isMicrophoneEnabled, localParticipant, run, toast]);
+  const toggleHand = useCallback(() => run("hand", () => localParticipant.setAttributes({ hand: handUp ? "" : "1" })), [handUp, localParticipant, run]);
+
+  // Klavye kısayolları: M mikrofon, H el kaldır
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.key === "m" || e.key === "M") toggleMic();
+      if (e.key === "h" || e.key === "H") toggleHand();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleMic, toggleHand]);
+
+  const btn = "relative flex h-16 min-w-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl px-2 text-xs font-semibold leading-tight transition disabled:opacity-40 sm:min-w-[5.5rem] sm:text-sm";
+  const neutral = "bg-surface-3 text-slate-100 hover:bg-white/10";
 
   return (
-    <div className="border-t border-ink-700 bg-ink-900">
-      {notice && <p className="px-4 pt-2 text-center text-xs text-amber-200">{notice}</p>}
-      <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-3">
+    <div className="safe-bottom pointer-events-none flex justify-center px-3 pt-2">
+      <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-white/5 bg-surface-2/90 p-1.5 shadow-2xl backdrop-blur sm:gap-2 sm:p-2">
         <button
-          className={`${base} ${isMicrophoneEnabled ? off : "bg-red-600 hover:bg-red-700"}`}
+          className={`${btn} ${!canMic ? "bg-surface-3 text-slate-400" : isMicrophoneEnabled ? neutral : "bg-red-500/90 text-white hover:bg-red-500"}`}
           disabled={busy === "mic"}
-          onClick={() => run("mic", () => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled))}
+          onClick={toggleMic}
           aria-pressed={!isMicrophoneEnabled}
+          title="Mikrofon (M)"
           data-testid="mic-toggle"
         >
-          {isMicrophoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
-          {isMicrophoneEnabled ? "Sessize al" : "Sesi aç"}
+          {!canMic ? <Lock size={22} /> : isMicrophoneEnabled ? <Mic size={22} /> : <MicOff size={22} />}
+          <span>{!canMic ? "Söz bekleyin" : isMicrophoneEnabled ? "Sesimi kapat" : "Sesimi aç"}</span>
         </button>
 
-        {screenSupported && (
+        {screenSupported && canScreen && (
           <button
-            className={`${base} ${isScreenShareEnabled ? "bg-brand-600 hover:bg-brand-700" : off}`}
+            className={`${btn} ${isScreenShareEnabled ? "bg-brand-600 text-white hover:bg-brand-500" : neutral}`}
             disabled={busy === "screen" || (someoneElseSharing && !isScreenShareEnabled)}
-            title={someoneElseSharing ? "Başka biri ekran paylaşıyor" : undefined}
-            onClick={() =>
-              run("screen", () => localParticipant.setScreenShareEnabled(!isScreenShareEnabled, { audio: true, selfBrowserSurface: "exclude" }))
-            }
+            title={someoneElseSharing ? "Başka biri ekran paylaşıyor" : "Ekranı paylaş"}
+            onClick={() => run("screen", () => localParticipant.setScreenShareEnabled(!isScreenShareEnabled, { audio: true, selfBrowserSurface: "exclude" }))}
             data-testid="screen-toggle"
           >
-            {isScreenShareEnabled ? <MonitorX size={20} /> : <MonitorUp size={20} />}
-            {isScreenShareEnabled ? "Paylaşımı durdur" : "Ekranı paylaş"}
+            {isScreenShareEnabled ? <MonitorX size={22} /> : <MonitorUp size={22} />}
+            <span>{isScreenShareEnabled ? "Paylaşımı durdur" : "Ekran paylaş"}</span>
           </button>
         )}
 
         <button
-          className={`${base} ${handUp ? "bg-amber-500 text-ink-900 hover:bg-amber-400" : off}`}
+          className={`${btn} ${handUp ? "bg-amber-400 text-surface-0 hover:bg-amber-300" : neutral}`}
           disabled={busy === "hand"}
-          onClick={() => run("hand", () => localParticipant.setAttributes({ hand: handUp ? "" : "1" }))}
+          onClick={toggleHand}
           aria-pressed={handUp}
+          title="Söz iste (H)"
           data-testid="hand-toggle"
         >
-          <Hand size={20} />
-          {handUp ? "Eli indir" : "El kaldır"}
+          <Hand size={22} />
+          <span>{handUp ? "İsteği geri al" : "Söz iste"}</span>
         </button>
 
-        <button className={`${base} ${panel === "people" ? "bg-ink-800 ring-1 ring-brand-500" : off}`} onClick={() => onTogglePanel("people")}>
-          <Users size={20} />
-          Kişiler
-        </button>
+        <div className="mx-0.5 hidden h-10 w-px bg-line sm:block" />
 
+        <button className={`${btn} ${panel === "people" ? "bg-white/10 text-white" : neutral}`} onClick={() => onTogglePanel("people")} title="Katılımcılar" aria-pressed={panel === "people"}>
+          <Users size={22} />
+          <span>Kişiler</span>
+        </button>
         <button
-          className={`${base} relative ${panel === "chat" ? "bg-ink-800 ring-1 ring-brand-500" : off}`}
+          className={`${btn} ${panel === "chat" ? "bg-white/10 text-white" : neutral}`}
           onClick={() => onTogglePanel("chat")}
+          title="Sohbet"
+          aria-pressed={panel === "chat"}
           data-testid="chat-toggle"
         >
-          <MessageSquare size={20} />
-          Sohbet
+          <MessageSquare size={22} />
+          <span>Sohbet</span>
           {unread > 0 && (
-            <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold" data-testid="unread">
+            <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white" data-testid="unread">
               {unread}
             </span>
           )}
         </button>
 
-        <button className={`${base} bg-red-600 hover:bg-red-700`} onClick={() => room.disconnect()} data-testid="leave">
-          <LogOut size={20} />
-          Ayrıl
+        <div className="mx-0.5 hidden h-10 w-px bg-line sm:block" />
+
+        <button className={`${btn} bg-red-600 text-white hover:bg-red-500`} onClick={() => room.disconnect()} title="Toplantıdan çık" data-testid="leave">
+          <LogOut size={22} />
+          <span>Çık</span>
         </button>
       </div>
     </div>
   );
 }
+

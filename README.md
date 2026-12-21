@@ -30,6 +30,20 @@ KOBİ'ler için sade, verisi Türkiye'de kalabilen bir iş toplantısı platform
 
 Sınırlar tek bir yerde tanımlı: `packages/shared/src/plans.ts`.
 
+## Moderatör yetkileri
+
+Toplantıda sağ üstteki **Yönetim** düğmesi ve kişi listesindeki **Yönet** menüsü:
+
+- Herkesin sesini kapat, tek kişinin sesini kapat
+- Kapıyı kilitle (yeni misafir giremez; moderatör linki girer)
+- Sadece söz verdiğim konuşsun: misafir "Söz iste"ye basar, moderatör "Söz ver" der
+- Gelenler sessiz girsin
+- Misafirlerin yazışmasını ve ekran paylaşımını aç/kapat
+- Birini moderatör yap ya da moderatörlükten çıkar, elini indir, ekran paylaşımını durdur
+- Toplantıdan çıkar, toplantıyı herkes için bitir
+
+Ayarlar LiveKit oda bilgisinde (metadata) tutulur; veritabanı değişmez. Yetkiler sunucuda (`/api/moderate`) toplantı jetonu ve LiveKit'teki rol ile denetlenir.
+
 ## Sosyal giriş anahtarları
 
 Her sağlayıcıda bir "OAuth uygulaması" oluşturup Client ID ve Client Secret'ı `deploy/.env` dosyasına yazın, sonra `docker compose up -d web`. Geri dönüş (redirect) adresi: `https://ALAN_ADI/api/auth/callback/<sağlayıcı>`.

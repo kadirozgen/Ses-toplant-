@@ -9,6 +9,12 @@
   --color-ink-900: #0f1a24;
   --color-ink-800: #172431;
   --color-ink-700: #22323f;
+  --color-surface-0: #0b0f14;
+  --color-surface-1: #11161d;
+  --color-surface-2: #171d26;
+  --color-surface-3: #202835;
+  --color-line: #2a3341;
+  --color-brand-400: #34d399;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -22,3 +28,8 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 @utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
 @utility card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
 @utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes speak-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgb(18 163 127 / .9), 0 0 0 6px rgb(18 163 127 / .25); } 50% { box-shadow: 0 0 0 3px rgb(18 163 127 / .9), 0 0 0 12px rgb(18 163 127 / 0); } }
+.speaking { animation: speak-pulse 1.2s ease-in-out infinite; }
+.safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
