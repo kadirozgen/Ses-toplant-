@@ -1,7 +1,7 @@
 "use client";
 import { useLocalParticipant, useLocalParticipantPermissions, useParticipantAttributes, useRoomContext } from "@livekit/components-react";
 
-import { Hand, Lock, LogOut, MessageSquare, Mic, MicOff, MonitorUp, MonitorX, Users } from "lucide-react";
+import { Hand, Lock, LogOut, MessageSquare, Mic, MicOff, MonitorUp, MonitorX, Users, Video, VideoOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "./Toasts";
 import { canShareScreen, isTypingTarget } from "./util";
@@ -18,7 +18,7 @@ export function ControlBar({
   someoneElseSharing: boolean;
 }) {
   const room = useRoomContext();
-  const { localParticipant, isMicrophoneEnabled, isScreenShareEnabled } = useLocalParticipant();
+  const { localParticipant, isMicrophoneEnabled, isScreenShareEnabled, isCameraEnabled } = useLocalParticipant();
   const perms = useLocalParticipantPermissions();
   const { attributes } = useParticipantAttributes({ participant: localParticipant });
   const toast = useToast();
@@ -29,6 +29,7 @@ export function ControlBar({
   // 2 = MICROPHONE, 3 = SCREEN_SHARE (LiveKit TrackSource)
   const sources = perms?.canPublishSources ?? [];
   const canMic = !perms || (perms.canPublish && (sources.length === 0 || sources.includes(2)));
+  const canCamera = !perms || (perms.canPublish && (sources.length === 0 || sources.includes(1)));
   const canScreen = !perms || (perms.canPublish && (sources.length === 0 || sources.includes(3)));
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export function ControlBar({
       } catch (e) {
         const name = (e as Error)?.name;
         if (key === "mic") toast({ text: "Mikrofon açılamadı. Tarayıcı izinlerini kontrol edin.", tone: "warn" });
+        else if (key === "camera") toast({ text: "Kamera açılamadı. Tarayıcı izinlerini kontrol edin.", tone: "warn" });
         else if (key === "screen" && name !== "NotAllowedError" && name !== "AbortError") toast({ text: "Ekran paylaşımı başlatılamadı.", tone: "warn" });
       } finally {
         setBusy(null);
@@ -68,7 +70,7 @@ export function ControlBar({
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleMic, toggleHand]);
 
-  const btn = "relative flex h-16 min-w-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl px-2 text-xs font-semibold leading-tight transition disabled:opacity-40 sm:min-w-[5.5rem] sm:text-sm";
+  const btn = "relative flex h-16 min-w-[3.6rem] flex-col items-center justify-center gap-1 rounded-2xl px-1.5 text-[11px] sm:px-2 sm:text-xs font-semibold leading-tight transition disabled:opacity-40 sm:min-w-[5.5rem] sm:text-sm";
   const neutral = "bg-surface-3 text-slate-100 hover:bg-white/10";
 
   return (
@@ -85,6 +87,20 @@ export function ControlBar({
           {!canMic ? <Lock size={22} /> : isMicrophoneEnabled ? <Mic size={22} /> : <MicOff size={22} />}
           <span>{!canMic ? "Söz bekleyin" : isMicrophoneEnabled ? "Sesimi kapat" : "Sesimi aç"}</span>
         </button>
+
+        {canCamera && (
+          <button
+            className={`${btn} ${isCameraEnabled ? neutral : "bg-surface-3 text-slate-300 hover:bg-white/10"}`}
+            disabled={busy === "camera"}
+            onClick={() => run("camera", () => localParticipant.setCameraEnabled(!isCameraEnabled))}
+            aria-pressed={isCameraEnabled}
+            title="Kamera"
+            data-testid="camera-toggle"
+          >
+            {isCameraEnabled ? <Video size={22} /> : <VideoOff size={22} />}
+            <span>{isCameraEnabled ? "Kamerayı kapat" : "Kamerayı aç"}</span>
+          </button>
+        )}
 
         {screenSupported && canScreen && (
           <button

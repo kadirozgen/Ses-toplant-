@@ -8,6 +8,8 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("mute_all") }),
   z.object({ action: z.literal("ask_unmute"), identity: id }),
   z.object({ action: z.literal("stop_screen"), identity: id }),
+  z.object({ action: z.literal("camera_off"), identity: id }),
+  z.object({ action: z.literal("camera_off_all") }),
   z.object({ action: z.literal("remove"), identity: id }),
   z.object({ action: z.literal("promote"), identity: id }),
   z.object({ action: z.literal("demote"), identity: id }),
@@ -25,6 +27,7 @@ const Body = z.discriminatedUnion("action", [
         guestScreenShare: z.boolean(),
         guestChat: z.boolean(),
         muteOnEntry: z.boolean(),
+        guestCamera: z.boolean(),
       })
       .partial(),
   }),

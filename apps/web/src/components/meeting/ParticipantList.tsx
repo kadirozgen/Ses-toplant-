@@ -52,6 +52,8 @@ function Row({ participant, canModerate }: { participant: Participant; canModera
   const { metadata } = useParticipantInfo({ participant });
   const { attributes } = useParticipantAttributes({ participant });
   const sharing = !!participant.getTrackPublication(Track.Source.ScreenShare);
+  const camMuted = useIsMuted({ participant, source: Track.Source.Camera });
+  const cameraOn = !!participant.getTrackPublication(Track.Source.Camera) && !camMuted;
   const name = participant.name || participant.identity;
   const meta = parseParticipantMeta(metadata);
   const settings = useRoomSettings();
@@ -105,6 +107,7 @@ function Row({ participant, canModerate }: { participant: Participant; canModera
                 <MenuItem onClick={() => { close(); run({ action: "revoke_speak", identity: participant.identity }, "Söz geri alındı"); }}>Sözü geri al</MenuItem>
               )}
               {hand && <MenuItem onClick={() => { close(); run({ action: "lower_hand", identity: participant.identity }, "El indirildi"); }}>Elini indir</MenuItem>}
+              {cameraOn && <MenuItem testId="act-camera-off" onClick={() => { close(); run({ action: "camera_off", identity: participant.identity }, `${name} kamerası kapatıldı`); }}>Kamerasını kapat</MenuItem>}
               {sharing && <MenuItem testId="act-stop-screen" onClick={() => { close(); run({ action: "stop_screen", identity: participant.identity }, "Paylaşım durduruldu"); }}>Ekran paylaşımını durdur</MenuItem>}
               <MenuSeparator />
               {meta.role === "guest" ? (

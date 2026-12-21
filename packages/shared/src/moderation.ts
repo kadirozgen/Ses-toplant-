@@ -10,6 +10,8 @@ export interface RoomSettings {
   guestChat: boolean;
   /** Yeni katılanlar sessizde başlasın */
   muteOnEntry: boolean;
+  /** Misafirler kamera açabilir mi (moderatör her zaman kapatabilir) */
+  guestCamera: boolean;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -18,6 +20,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   guestScreenShare: true,
   guestChat: true,
   muteOnEntry: false,
+  guestCamera: true,
 };
 
 export function parseRoomSettings(metadata: string | undefined | null): RoomSettings {
@@ -44,13 +47,14 @@ export function parseParticipantMeta(metadata: string | undefined | null): Parti
   }
 }
 
-export type PublishSource = "microphone" | "screen_share" | "screen_share_audio";
+export type PublishSource = "microphone" | "camera" | "screen_share" | "screen_share_audio";
 
 /** Bir katılımcının yayın izinleri, rolüne ve oda ayarlarına göre */
 export function permissionsFor(meta: ParticipantMeta, settings: RoomSettings) {
   const host = meta.role === "host";
   const sources: PublishSource[] = [];
   if (host || !settings.audioLock || meta.speak) sources.push("microphone");
+  if (host || settings.guestCamera) sources.push("camera");
   if (host || settings.guestScreenShare) sources.push("screen_share", "screen_share_audio");
   return {
     canSubscribe: true,
@@ -66,6 +70,8 @@ export type ModerationAction =
   | { action: "mute_all" }
   | { action: "ask_unmute"; identity: string }
   | { action: "stop_screen"; identity: string }
+  | { action: "camera_off"; identity: string }
+  | { action: "camera_off_all" }
   | { action: "remove"; identity: string }
   | { action: "promote"; identity: string }
   | { action: "demote"; identity: string }
@@ -79,4 +85,4 @@ export type ModerationAction =
 
 /** Moderatörden katılımcıya giden veri mesajlarının konusu */
 export const MOD_TOPIC = "mod";
-export type ModMessage = { type: "ask_unmute" } | { type: "muted_by_host" } | { type: "promoted" } | { type: "demoted" };
+export type ModMessage = { type: "ask_unmute" } | { type: "muted_by_host" } | { type: "camera_off_by_host" } | { type: "promoted" } | { type: "demoted" };

@@ -231,3 +231,34 @@ test("moderatörün tam yetkisi: herkesi sessize al, söz verme, sohbet kapatma,
   await expect(guest.getByTestId("left-message")).toHaveText("Toplantı sona erdi.");
   await expect(host.page.getByTestId("left-message")).toHaveText("Toplantı sona erdi.");
 });
+
+test("kamera: misafir açar, moderatör görür ve kapatır; misafir kamerası yasaklanabilir", async ({ browser }) => {
+  const host = await newUserWithWorkspace(browser, "Kamera Sahibi", "Kamera A.Ş.");
+  await joinMeeting(host.page, host.roomPath);
+  const gCtx = await browser.newContext();
+  const guest = await gCtx.newPage();
+  await joinMeeting(guest, host.roomPath, "Kameralı Misafir");
+
+  await guest.getByTestId("camera-toggle").click();
+  await expect(guest.getByTestId("camera-toggle")).toContainText("Kamerayı kapat");
+  const tile = host.page.getByTestId("camera-video");
+  await expect(tile).toBeVisible();
+  await expect.poll(() => tile.evaluate((v: HTMLVideoElement) => v.videoWidth), { timeout: 20_000 }).toBeGreaterThan(0);
+  await host.page.screenshot({ path: "e2e-screens/10-kamera.png" });
+
+  // Moderatör kamerayı kapatır
+  await modAction(host.page, "Kameralı Misafir", "camera-off");
+  await expect(guest.getByTestId("camera-toggle")).toContainText("Kamerayı aç");
+  await expect(guest.getByText("Moderatör kameranızı kapattı")).toBeVisible();
+
+  // Herkesin kamerasını kapat
+  await guest.getByTestId("camera-toggle").click();
+  await expect(guest.getByTestId("camera-toggle")).toContainText("Kamerayı kapat");
+  await hostMenu(host.page, "camera-off-all");
+  await expect(guest.getByTestId("camera-toggle")).toContainText("Kamerayı aç");
+
+  // Misafir kamerası yasak: düğme kaybolur; moderatör yine açabilir
+  await hostMenu(host.page, "setting-guestCamera");
+  await expect(guest.getByTestId("camera-toggle")).toHaveCount(0);
+  await expect(host.page.getByTestId("camera-toggle")).toBeVisible();
+});

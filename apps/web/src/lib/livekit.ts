@@ -27,11 +27,12 @@ export const roomIdFromLivekitName = (name: string) => (name.startsWith("r_") ? 
 
 const SOURCE_MAP: Record<PublishSource, TrackSource> = {
   microphone: TrackSource.MICROPHONE,
+  camera: TrackSource.CAMERA,
   screen_share: TrackSource.SCREEN_SHARE,
   screen_share_audio: TrackSource.SCREEN_SHARE_AUDIO,
 };
 
-/** Rol ve oda ayarlarından LiveKit izinleri (kamera ilk sürümde hiç yok) */
+/** Rol ve oda ayarlarından LiveKit izinleri  */
 export function livekitPermission(meta: ParticipantMeta, settings: RoomSettings) {
   const p = permissionsFor(meta, settings);
   return {

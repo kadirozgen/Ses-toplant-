@@ -1,5 +1,5 @@
 "use client";
-import { useIsMuted, useIsSpeaking, useParticipantAttributes, useParticipantInfo, useParticipants } from "@livekit/components-react";
+import { VideoTrack, useIsMuted, useIsSpeaking, useParticipantAttributes, useParticipantInfo, useParticipants } from "@livekit/components-react";
 import { Track, type Participant } from "livekit-client";
 import { Hand, MicOff, Shield } from "lucide-react";
 import { parseParticipantMeta } from "@kobi/shared";
@@ -35,6 +35,9 @@ function Tile({ participant, small = false }: { participant: Participant; small?
   const host = parseParticipantMeta(metadata).role === "host";
   const name = participant.name || participant.identity;
   const hand = attributes?.hand === "1";
+  const camPub = participant.getTrackPublication(Track.Source.Camera);
+  const camOff = useIsMuted({ participant, source: Track.Source.Camera });
+  const camOn = !!camPub?.track && !camOff;
 
   if (small) {
     return (
@@ -49,28 +52,36 @@ function Tile({ participant, small = false }: { participant: Participant; small?
 
   return (
     <div
-      className={`relative flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-2xl border bg-surface-2 p-4 transition ${
-        speaking ? "border-brand-500/60" : "border-white/5"
+      className={`relative flex aspect-[4/3] flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border-2 bg-surface-2 p-4 transition ${
+        speaking ? "border-brand-500/80" : "border-white/5"
       }`}
       data-testid="speaker-tile"
     >
       {hand && (
-        <span className="absolute left-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-amber-400 text-surface-0" aria-label="El kaldırdı">
+        <span className="absolute left-3 top-3 z-10 grid h-7 w-7 place-items-center rounded-full bg-amber-400 text-surface-0" aria-label="El kaldırdı">
           <Hand size={14} />
         </span>
       )}
       {host && (
-        <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-brand-600/20 text-brand-400" title="Moderatör">
+        <span className="absolute right-3 top-3 z-10 grid h-6 w-6 place-items-center rounded-full bg-brand-600/20 text-brand-400" title="Moderatör">
           <Shield size={12} />
         </span>
       )}
-      <div
-        className={`grid h-16 w-16 place-items-center rounded-full text-xl font-semibold text-white sm:h-20 sm:w-20 sm:text-2xl ${speaking ? "speaking" : ""}`}
-        style={{ background: avatarColor(participant.identity) }}
-      >
-        {initials(name)}
-      </div>
-      <p className="flex max-w-full items-center gap-1.5 truncate text-sm text-slate-200">
+      {camOn && camPub ? (
+        <VideoTrack
+          trackRef={{ participant, publication: camPub, source: Track.Source.Camera }}
+          className={`absolute inset-0 h-full w-full rounded-2xl object-cover ${participant.isLocal ? "-scale-x-100" : ""}`}
+          data-testid="camera-video"
+        />
+      ) : (
+        <div
+          className={`grid h-16 w-16 place-items-center rounded-full text-xl font-semibold text-white sm:h-20 sm:w-20 sm:text-2xl ${speaking ? "speaking" : ""}`}
+          style={{ background: avatarColor(participant.identity) }}
+        >
+          {initials(name)}
+        </div>
+      )}
+      <p className={`flex max-w-full items-center gap-1.5 truncate text-sm text-slate-200 ${camOn ? "absolute bottom-2 left-2 z-10 rounded-full bg-black/60 px-2.5 py-1" : ""}`}>
         {muted && <MicOff size={14} className="shrink-0 text-red-400" aria-label="Sessizde" />}
         <span className="truncate">{name}</span>
         {participant.isLocal && <span className="text-slate-500">(siz)</span>}

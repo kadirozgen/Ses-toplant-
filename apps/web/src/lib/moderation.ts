@@ -81,6 +81,19 @@ export async function moderate(room: string, actor: string, a: ModerationAction)
       // Zorla açmak yok: katılımcıya istek gider, kendisi açar
       await send(room, a.identity, { type: "ask_unmute" });
       break;
+    case "camera_off":
+      await muteSources(room, a.identity, [TrackSource.CAMERA]);
+      await send(room, a.identity, { type: "camera_off_by_host" });
+      break;
+    case "camera_off_all": {
+      const list = await rs.listParticipants(room);
+      for (const p of list) {
+        if (p.identity === actor) continue;
+        await muteSources(room, p.identity, [TrackSource.CAMERA]).catch(() => undefined);
+        await send(room, p.identity, { type: "camera_off_by_host" });
+      }
+      break;
+    }
     case "stop_screen":
       await muteSources(room, a.identity, [TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO]);
       break;

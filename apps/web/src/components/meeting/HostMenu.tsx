@@ -11,6 +11,7 @@ const TOGGLES: { key: keyof RoomSettings; label: string; hint: string; on: strin
   { key: "audioLock", label: "Sadece söz verdiğim konuşsun", hint: "Misafirler söz isteyip bekler", on: "Söz verilene kadar misafirler sessiz", off: "Herkes konuşabilir" },
   { key: "muteOnEntry", label: "Gelenler sessiz girsin", hint: "Yeni gelenin sesi kapalı başlar", on: "Gelenler sessiz girecek", off: "Gelenler sesli girecek" },
   { key: "guestChat", label: "Misafirler yazışabilsin", hint: "Kapalıysa sadece moderatör yazar", on: "Herkes yazabilir", off: "Sadece moderatörler yazabilir" },
+  { key: "guestCamera", label: "Misafirler kamera açabilsin", hint: "Kapalıysa misafir kameraları kapanır", on: "Misafirler kamera açabilir", off: "Misafir kameraları kapalı" },
   { key: "guestScreenShare", label: "Misafirler ekran paylaşabilsin", hint: "Kapalıysa sadece moderatör paylaşır", on: "Misafirler paylaşabilir", off: "Sadece moderatörler paylaşır" },
 ];
 
@@ -50,6 +51,7 @@ export function HostMenu() {
           )}
           <MenuSeparator />
           <MenuItem testId="mute-all" onClick={() => { close(); run({ action: "mute_all" }, "Herkesin sesi kapatıldı"); }}>Herkesin sesini kapat</MenuItem>
+          <MenuItem testId="camera-off-all" onClick={() => { close(); run({ action: "camera_off_all" }, "Herkesin kamerası kapatıldı"); }}>Herkesin kamerasını kapat</MenuItem>
           <MenuItem onClick={() => { close(); run({ action: "lower_all_hands" }, "Tüm eller indirildi"); }}>Tüm elleri indir</MenuItem>
           <MenuSeparator />
           {lobby && (

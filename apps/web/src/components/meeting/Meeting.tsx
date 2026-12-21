@@ -1,7 +1,7 @@
 "use client";
 import "@livekit/components-styles";
 import { LiveKitRoom } from "@livekit/components-react";
-import { DisconnectReason, type RoomOptions } from "livekit-client";
+import { DisconnectReason, VideoPresets, type RoomOptions } from "livekit-client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { JOIN_ERROR_MESSAGES, type JoinErrorResponse, type JoinResponse, type LobbyStatusResponse } from "@kobi/shared";
@@ -50,6 +50,9 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
       adaptiveStream: true,
       dynacast: true,
       audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, deviceId: deviceId || undefined },
+      // Kamera: 540p yeterli ve bağlantıyı yormaz
+      videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
+      publishDefaults: { simulcast: true },
     }),
     [deviceId],
   );

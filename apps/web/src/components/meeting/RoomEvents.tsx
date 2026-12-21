@@ -26,6 +26,7 @@ export function RoomEvents({ isHost }: { isHost: boolean }) {
         return;
       }
       if (msg.type === "muted_by_host") toast({ text: "Moderatör mikrofonunuzu kapattı", tone: "warn" });
+      if (msg.type === "camera_off_by_host") toast({ text: "Moderatör kameranızı kapattı", tone: "warn" });
       if (msg.type === "promoted") toast({ text: "Artık moderatörsünüz" });
       if (msg.type === "demoted") toast({ text: "Moderatörlüğünüz kaldırıldı", tone: "warn" });
       if (msg.type === "ask_unmute")

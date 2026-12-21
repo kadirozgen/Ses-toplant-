@@ -4,7 +4,7 @@ import { DEFAULT_ROOM_SETTINGS, parseParticipantMeta, parseRoomSettings, permiss
 describe("moderasyon izinleri", () => {
   it("varsayılan: misafir konuşur, paylaşır, yazar", () => {
     const p = permissionsFor({ role: "guest" }, DEFAULT_ROOM_SETTINGS);
-    expect(p.sources).toEqual(["microphone", "screen_share", "screen_share_audio"]);
+    expect(p.sources).toEqual(["microphone", "camera", "screen_share", "screen_share_audio"]);
     expect(p.canPublishData).toBe(true);
   });
   it("konuşma kilidi: misafir konuşamaz, söz verilirse konuşur; moderatör her zaman", () => {
@@ -14,12 +14,17 @@ describe("moderasyon izinleri", () => {
     expect(permissionsFor({ role: "host" }, s).sources).toContain("microphone");
   });
   it("misafir paylaşımı ve sohbeti kapatılabilir", () => {
-    const s = { ...DEFAULT_ROOM_SETTINGS, guestScreenShare: false, guestChat: false, audioLock: true };
+    const s = { ...DEFAULT_ROOM_SETTINGS, guestScreenShare: false, guestChat: false, audioLock: true, guestCamera: false };
     const g = permissionsFor({ role: "guest" }, s);
     expect(g.sources).toEqual([]);
     expect(g.canPublish).toBe(false);
     expect(g.canPublishData).toBe(false);
     expect(permissionsFor({ role: "host" }, s).canPublishData).toBe(true);
+  });
+  it("misafir kamerası kapatılabilir; moderatör her zaman kamera açabilir", () => {
+    const s = { ...DEFAULT_ROOM_SETTINGS, guestCamera: false };
+    expect(permissionsFor({ role: "guest" }, s).sources).not.toContain("camera");
+    expect(permissionsFor({ role: "host" }, s).sources).toContain("camera");
   });
   it("bozuk metadata güvenli varsayılana döner", () => {
     expect(parseRoomSettings("{bozuk")).toEqual(DEFAULT_ROOM_SETTINGS);
