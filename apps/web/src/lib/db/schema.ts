@@ -1,4 +1,4 @@
-import { bigint, boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 // ---- Better Auth tabloları ----
 export const user = pgTable("user", {
@@ -135,6 +135,10 @@ export const lobbyRequest = pgTable(
     id: text("id").primaryKey(),
     roomId: text("room_id").notNull().references(() => room.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    /** "Şunun referansıyla geliyorum" (isteğe bağlı) */
+    reference: text("reference"),
+    /** Girmeden önce moderatörle kısa yazışma */
+    messages: jsonb("messages").$type<{ from: "host" | "guest"; text: string; at: number }[]>().notNull().default([]),
     /** Misafirin durumunu sorgulaması için gizli anahtarın özeti */
     secretHash: text("secret_hash").notNull(),
     /** pending | admitted | denied | joined */

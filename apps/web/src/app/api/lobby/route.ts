@@ -3,7 +3,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { roomIdFromLivekitName } from "@/lib/livekit";
-import { decide, pendingRequests } from "@/lib/lobby";
+import { addLobbyMessage, decide, pendingRequests } from "@/lib/lobby";
 import { authorizeModerator } from "@/lib/moderation";
 
 async function moderatorRoom(req: Request) {
@@ -23,6 +23,7 @@ export async function GET(req: Request) {
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("set"), lobby: z.boolean() }),
   z.object({ action: z.enum(["admit", "deny"]), id: z.string().min(1).max(64) }),
+  z.object({ action: z.literal("ask"), id: z.string().min(1).max(64), text: z.string().min(1).max(500) }),
 ]);
 
 /** Moderatör: kabul et / reddet / herkesi kabul et ("all") / bekleme odasını aç-kapat */
@@ -37,6 +38,10 @@ export async function POST(req: Request) {
     // Bekleme odası kapatılırsa bekleyenler içeri alınır
     if (!b.lobby) await decide(roomId, "all", "admit");
     return NextResponse.json({ ok: true });
+  }
+  if (b.action === "ask") {
+    const ok = await addLobbyMessage(roomId, b.id, "host", b.text);
+    return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Mesaj gönderilemedi" }, { status: 404 });
   }
   const n = await decide(roomId, b.id, b.action);
   return n ? NextResponse.json({ ok: true, count: n }) : NextResponse.json({ error: "İstek bulunamadı" }, { status: 404 });

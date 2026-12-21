@@ -44,8 +44,13 @@ export interface JoinErrorResponse {
 }
 
 /** Bekleme odası durum yanıtı */
+/** Bekleme odasında moderatörle yazışma */
+export type LobbyMessage = { from: "host" | "guest"; text: string; at: number };
+export const LOBBY_MESSAGE_MAX = 200;
+export const LOBBY_MESSAGES_LIMIT = 20;
+
 export type LobbyStatusResponse =
-  | { status: "pending" }
+  | { status: "pending"; messages?: LobbyMessage[] }
   | { status: "denied" }
   | { status: "expired" }
   | { status: "admitted"; join: JoinResponse; pass?: string };

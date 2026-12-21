@@ -12,6 +12,8 @@ export async function joinRoom(opts: {
   /** Bekleme odasından kabul edilen misafir için oda doğrudan verilir */
   found?: FoundRoom | null;
   displayName?: string;
+  /** Bekleme odasında moderatöre gösterilen referans kişi */
+  reference?: string;
   user?: { id: string; name: string } | null;
   /** Daha önce kabul edilmiş misafirin geçişleri */
   passes?: string[];
@@ -65,7 +67,7 @@ export async function joinRoom(opts: {
 
   // Bekleme odası: dış misafir moderatör kabul edene kadar bekler; bir kez kabul edilen tekrar beklemez
   if (role === "guest" && found.lobby && !opts.admitted && !(await hasValidPass(found.id, opts.passes))) {
-    const req = await createLobbyRequest(found.id, name);
+    const req = await createLobbyRequest(found.id, name, opts.reference);
     return { ok: false, status: 202, data: { code: "lobby", error: "lobby", requestId: req.id, secret: req.secret } };
   }
 

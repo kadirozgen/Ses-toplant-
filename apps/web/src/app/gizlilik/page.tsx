@@ -20,11 +20,11 @@ export default function PrivacyPage() {
 
         <p>
           Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) 10. maddesi uyarınca, Toplantı hizmetini
-          (toplanti.akillibilisim.com.tr) kullanırken kişisel verilerinizin nasıl işlendiğini anlatır.
+          (toplanti.isindijitali.com.tr) kullanırken kişisel verilerinizin nasıl işlendiğini anlatır.
         </p>
 
         <Section title="1. Veri sorumlusu">
-          <p>Veri sorumlusu, akillibilisim.com.tr alan adı altında Toplantı hizmetini sunan işletmedir. (Unvan, adres ve iletişim bilgileri eklenecektir.)</p>
+          <p>Veri sorumlusu, isindijitali.com.tr alan adı altında Toplantı hizmetini sunan işletmedir. (Unvan, adres ve iletişim bilgileri eklenecektir.)</p>
         </Section>
 
         <Section title="2. Hangi verileri işliyoruz?">

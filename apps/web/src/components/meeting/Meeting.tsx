@@ -4,7 +4,15 @@ import { LiveKitRoom } from "@livekit/components-react";
 import { DisconnectReason, VideoPresets, type RoomOptions } from "livekit-client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { JOIN_ERROR_MESSAGES, type JoinErrorResponse, type JoinResponse, type LobbyStatusResponse } from "@kobi/shared";
+import {
+  JOIN_ERROR_MESSAGES,
+  LOBBY_MESSAGE_MAX,
+  LOBBY_MESSAGES_LIMIT,
+  type JoinErrorResponse,
+  type JoinResponse,
+  type LobbyMessage,
+  type LobbyStatusResponse,
+} from "@kobi/shared";
 import { Logo } from "@/components/Logo";
 import { MeetingRoom } from "./MeetingRoom";
 import { ModerationProvider } from "./ModerationContext";
@@ -31,10 +39,24 @@ function readPasses(): string[] {
   }
 }
 
-export function Meeting({ code: initialCode, title, defaultName, signedIn }: { code: string; title: string; defaultName: string; signedIn: boolean }) {
+export function Meeting({
+  code: initialCode,
+  title,
+  defaultName,
+  signedIn,
+  askReference = false,
+}: {
+  code: string;
+  title: string;
+  defaultName: string;
+  signedIn: boolean;
+  askReference?: boolean;
+}) {
   const [phase, setPhase] = useState<Phase>({ kind: "prejoin" });
   const [code, setCode] = useState(initialCode);
   const [name, setName] = useState(defaultName);
+  const [reference, setReference] = useState("");
+  const [lobbyMessages, setLobbyMessages] = useState<LobbyMessage[]>([]);
   const [deviceId, setDeviceId] = useState("");
   const [joinMuted, setJoinMuted] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +89,7 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
       const data = res ? ((await res.json().catch(() => null)) as LobbyStatusResponse | JoinErrorResponse | null) : null;
       if (stop) return;
       if (data && "status" in data) {
+        if (data.status === "pending") setLobbyMessages(data.messages ?? []);
         if (data.status === "admitted") {
           if (data.pass) localStorage.setItem(PASS_KEY, JSON.stringify([...readPasses(), data.pass].slice(-20)));
           return setPhase({ kind: "in", join: data.join });
@@ -101,7 +124,7 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
     const res = await fetch(`/api/rooms/${code}/join`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), passes: readPasses() }),
+      body: JSON.stringify({ name: name.trim(), reference: askReference ? reference.trim() || undefined : undefined, passes: readPasses() }),
     }).catch(() => null);
     if (!res) {
       setError("Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.");
@@ -109,6 +132,7 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
     }
     const data = (await res.json()) as JoinResponse | JoinErrorResponse;
     if ("code" in data && data.code === "lobby" && data.requestId && data.secret) {
+      setLobbyMessages([]);
       return setPhase({ kind: "waiting", requestId: data.requestId, secret: data.secret });
     }
     if (!res.ok || "error" in data) {
@@ -149,7 +173,22 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
           <span className="mx-auto block h-14 w-14 animate-spin rounded-full border-4 border-brand-100 border-t-brand-600" aria-hidden />
           <h1 className="mt-6 text-2xl font-bold">Moderatör sizi birazdan içeri alacak</h1>
           <p className="mt-2 text-lg text-slate-600">Lütfen bu sayfayı kapatmayın.</p>
-          <button className="btn-secondary mt-8" onClick={() => setPhase({ kind: "prejoin" })}>Vazgeç</button>
+        </div>
+        <LobbyChat
+          messages={lobbyMessages}
+          onSend={async (text) => {
+            const res = await fetch(`/api/lobby/${phase.requestId}?s=${encodeURIComponent(phase.secret)}`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ text }),
+            }).catch(() => null);
+            if (!res?.ok) return false;
+            setLobbyMessages((m) => [...m, { from: "guest", text, at: Date.now() }]);
+            return true;
+          }}
+        />
+        <div className="mt-6 text-center">
+          <button className="btn-secondary" onClick={() => setPhase({ kind: "prejoin" })}>Vazgeç</button>
         </div>
       </Shell>
     );
@@ -197,6 +236,20 @@ export function Meeting({ code: initialCode, title, defaultName, signedIn }: { c
             autoFocus
           />
         </div>
+        {askReference && (
+          <div>
+            <label className="label" htmlFor="reference-name">Kimin referansıyla geliyorsunuz? (isteğe bağlı)</label>
+            <input
+              id="reference-name"
+              className="input"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              maxLength={60}
+              placeholder="Örnek: Ahmet Yılmaz"
+            />
+            <p className="mt-1 text-sm text-slate-500">Moderatör bu adı görür ve sizi içeri alır.</p>
+          </div>
+        )}
         <PreJoin deviceId={deviceId} onDeviceChange={setDeviceId} muted={joinMuted} onMutedChange={setJoinMuted} />
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
         <button className="btn-primary w-full py-3 text-base" type="submit" disabled={phase.kind === "joining" || !name.trim()}>
@@ -220,5 +273,59 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
         <div className="card mt-2 rounded-2xl p-6 shadow-2xl">{children}</div>
       </div>
     </main>
+  );
+}
+
+/** Bekleme odası: girmeden önce moderatörle kısa yazışma */
+function LobbyChat({ messages, onSend }: { messages: LobbyMessage[]; onSend: (text: string) => Promise<boolean> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const full = messages.length >= LOBBY_MESSAGES_LIMIT;
+  return (
+    <div className="mt-2 rounded-2xl border border-slate-200 bg-slate-50 p-4" data-testid="lobby-chat">
+      <h2 className="text-base font-semibold">Moderatörle yazışma</h2>
+      {messages.length === 0 ? (
+        <p className="mt-1 text-sm text-slate-500">Moderatör bir şey sorarsa burada görünür.</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {messages.map((m, i) => (
+            <li key={i} className={m.from === "host" ? "text-left" : "text-right"} data-testid={m.from === "host" ? "lobby-host-msg" : "lobby-guest-msg"}>
+              <span className={`inline-block max-w-[85%] rounded-2xl px-3 py-2 text-base ${m.from === "host" ? "bg-white text-slate-900 shadow-sm" : "bg-brand-600 text-white"}`}>
+                <b className="block text-xs opacity-70">{m.from === "host" ? "Moderatör" : "Siz"}</b>
+                {m.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!full && (
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const t = text.trim();
+            if (!t || busy) return;
+            setBusy(true);
+            const ok = await onSend(t);
+            setBusy(false);
+            setFailed(!ok);
+            if (ok) setText("");
+          }}
+        >
+          <input
+            className="input flex-1"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={LOBBY_MESSAGE_MAX}
+            placeholder="Moderatöre yazın"
+            aria-label="Moderatöre yazın"
+            data-testid="lobby-reply"
+          />
+          <button className="btn-primary" type="submit" disabled={busy || !text.trim()} data-testid="lobby-reply-send">Gönder</button>
+        </form>
+      )}
+      {failed && <p className="mt-2 text-sm text-red-700">Mesaj gönderilemedi.</p>}
+    </div>
   );
 }

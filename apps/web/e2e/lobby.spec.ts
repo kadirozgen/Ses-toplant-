@@ -49,3 +49,39 @@ test("bekleme odası: misafir bekler, moderatör kabul eder ya da reddeder; kabu
   const r = await late.request.post("/api/lobby", { data: { action: "set", lobby: false } });
   expect(r.status()).toBe(401);
 });
+
+test("bekleme odası: misafir referans yazar, moderatör soru sorar, misafir yanıtlar", async ({ browser }) => {
+  const host = await newUserWithWorkspace(browser, "Soru Soran", "Soru A.Ş.", { lobby: true });
+  await joinMeeting(host.page, host.roomPath);
+
+  const gCtx = await browser.newContext();
+  const guest = await gCtx.newPage();
+  await guest.goto(host.roomPath);
+  await guest.getByLabel("Adınız").fill("Referanslı Ali");
+  await guest.getByLabel("Kimin referansıyla geliyorsunuz? (isteğe bağlı)").fill("Ahmet Yılmaz");
+  await guest.getByRole("button", { name: "Katıl" }).click();
+  await expect(guest.getByTestId("lobby-waiting")).toBeVisible();
+
+  const card = host.page.locator('[data-testid="lobby-request"][data-name="Referanslı Ali"]');
+  await expect(card.getByTestId("lobby-reference")).toHaveText(/Referans: Ahmet Yılmaz/);
+
+  // Moderatör soru sorar
+  await card.getByTestId("lobby-open-chat").click();
+  await card.getByTestId("lobby-ask").fill("Hangi firmadan geliyorsunuz?");
+  await card.getByTestId("lobby-ask-send").click();
+  await expect(guest.getByTestId("lobby-host-msg")).toHaveText(/Hangi firmadan geliyorsunuz\?/);
+
+  // Misafir yanıtlar, moderatör görür
+  await guest.getByTestId("lobby-reply").fill("Yılmaz Ticaret");
+  await guest.getByTestId("lobby-reply-send").click();
+  await expect(card.getByTestId("lobby-a")).toHaveText(/Yılmaz Ticaret/);
+  await guest.screenshot({ path: "e2e-screens/13-bekleme-yazisma-misafir.png" });
+  await host.page.screenshot({ path: "e2e-screens/14-bekleme-yazisma-moderator.png" });
+
+  await card.getByTestId("lobby-admit").click();
+  await expect(guest.getByTestId("room-title")).toBeVisible();
+
+  // Misafir moderatör adına soru yazamaz
+  const r = await guest.request.post("/api/lobby", { data: { action: "ask", id: "x", text: "merhaba" } });
+  expect(r.status()).toBe(401);
+});

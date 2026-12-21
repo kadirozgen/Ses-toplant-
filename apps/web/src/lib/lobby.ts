@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, gt, inArray } from "drizzle-orm";
 import { DataPacket_Kind } from "livekit-server-sdk";
+import { LOBBY_MESSAGE_MAX, LOBBY_MESSAGES_LIMIT, type LobbyMessage } from "@kobi/shared";
 import { db, schema } from "./db";
 import { newId } from "./ids";
 import { livekitRoomName, roomService } from "./livekit";
@@ -29,15 +30,37 @@ export async function issuePass(roomId: string, name: string) {
   return token;
 }
 
-export async function createLobbyRequest(roomId: string, name: string) {
+/** Odadaki moderatörlerin listesi hemen yenilensin */
+async function notifyHosts(roomId: string, payload: object) {
+  await roomService()
+    .sendData(livekitRoomName(roomId), new TextEncoder().encode(JSON.stringify(payload)), DataPacket_Kind.RELIABLE, { topic: LOBBY_TOPIC })
+    .catch(() => undefined);
+}
+
+export async function createLobbyRequest(roomId: string, name: string, reference?: string) {
   const id = newId();
   const secret = randomBytes(18).toString("base64url");
-  await db.insert(schema.lobbyRequest).values({ id, roomId, name, secretHash: hash(secret) });
-  // Odadaki moderatörlerin listesi hemen yenilensin
-  await roomService()
-    .sendData(livekitRoomName(roomId), new TextEncoder().encode(JSON.stringify({ type: "knock", name })), DataPacket_Kind.RELIABLE, { topic: LOBBY_TOPIC })
-    .catch(() => undefined);
+  const ref = reference?.trim().slice(0, 60) || null;
+  await db.insert(schema.lobbyRequest).values({ id, roomId, name, reference: ref, secretHash: hash(secret) });
+  await notifyHosts(roomId, { type: "knock", name });
   return { id, secret };
+}
+
+/** Bekleme odasında kısa yazışma: moderatör sorar, misafir yanıtlar */
+export async function addLobbyMessage(roomId: string, id: string, from: LobbyMessage["from"], text: string) {
+  const clean = text.replace(/\s+/g, " ").trim().slice(0, LOBBY_MESSAGE_MAX);
+  if (!clean) return false;
+  const [row] = await db
+    .select({ messages: schema.lobbyRequest.messages })
+    .from(schema.lobbyRequest)
+    .where(and(eq(schema.lobbyRequest.id, id), eq(schema.lobbyRequest.roomId, roomId), eq(schema.lobbyRequest.status, "pending")));
+  if (!row || row.messages.length >= LOBBY_MESSAGES_LIMIT) return false;
+  await db
+    .update(schema.lobbyRequest)
+    .set({ messages: [...row.messages, { from, text: clean, at: Date.now() }] })
+    .where(eq(schema.lobbyRequest.id, id));
+  if (from === "guest") await notifyHosts(roomId, { type: "reply" });
+  return true;
 }
 
 /** Misafir kendi isteğini sorar (gizli anahtarla) */
@@ -53,7 +76,13 @@ export async function markJoined(id: string) {
 
 export async function pendingRequests(roomId: string) {
   return db
-    .select({ id: schema.lobbyRequest.id, name: schema.lobbyRequest.name, createdAt: schema.lobbyRequest.createdAt })
+    .select({
+      id: schema.lobbyRequest.id,
+      name: schema.lobbyRequest.name,
+      reference: schema.lobbyRequest.reference,
+      messages: schema.lobbyRequest.messages,
+      createdAt: schema.lobbyRequest.createdAt,
+    })
     .from(schema.lobbyRequest)
     .where(
       and(
