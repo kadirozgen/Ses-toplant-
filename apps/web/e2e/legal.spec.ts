@@ -18,7 +18,7 @@ test("yasal sayfalar açılır ve her birinin altında yasal bağlantılar var",
   await page.getByTestId("site-footer").getByRole("link", { name: "Çerez politikası" }).click();
   await expect(page.getByTestId("cookie-table")).toContainText("toplanti:passes");
   await page.goto("/iletisim");
-  await expect(page.getByTestId("imprint")).toContainText("Alanya");
+  await expect(page.getByTestId("imprint")).toContainText("0025113206600001");
 });
 
 test("security.txt, robots.txt ve sitemap.xml yayında", async ({ request }) => {

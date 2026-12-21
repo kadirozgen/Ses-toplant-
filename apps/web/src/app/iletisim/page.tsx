@@ -20,6 +20,8 @@ export default function ContactPage() {
             <>
               <dt className="font-medium text-slate-900">MERSİS no</dt>
               <dd className="mb-2 sm:mb-0">{COMPANY.mersis}</dd>
+              <dt className="font-medium text-slate-900">Ticaret sicili</dt>
+              <dd className="mb-2 sm:mb-0">{COMPANY.registry} / {COMPANY.registryNo}</dd>
             </>
           )}
           <dt className="font-medium text-slate-900">E-posta</dt>

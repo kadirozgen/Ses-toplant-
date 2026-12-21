@@ -4,7 +4,9 @@ export const COMPANY = {
   address: "Çıplaklı Mah. 1001 Sk. Ertekinler No:12 İç Kapı No:9, Alanya / Antalya",
   taxOffice: "Alanya",
   taxNumber: "0251132066",
-  mersis: "", // Boşsa sayfada gösterilmez
+  mersis: "0025113206600001", // Boşsa sayfada gösterilmez
+  registry: "Alanya Ticaret Sicili Müdürlüğü",
+  registryNo: "30456",
   email: "akillisulama07@gmail.com",
   domain: "toplanti.isindijitali.com.tr",
 } as const;

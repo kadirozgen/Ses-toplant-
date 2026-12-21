@@ -30,7 +30,7 @@ Sunucu Almanya'da (Contabo GmbH, AB). KVKK md. 9 (2024 değişikliği) uyarınca
 
 ## Yapılacaklar
 - [x] Veri sorumlusunun unvanı, adresi, vergi bilgisi (`apps/web/src/lib/company.ts`)
-- [ ] MERSİS numarası (`company.ts` içine yazılınca sayfada görünür)
+- [x] MERSİS ve ticaret sicil numarası
 - [ ] Avukat onayı (aydınlatma metni, kayıt bilgilendirmesi, kullanım koşulları)
 - [ ] VERBİS kaydı gerekip gerekmediğinin kontrolü
 - [ ] Kayıtlar ve bekleme odası verisi için otomatik silme süresi
