@@ -12,7 +12,7 @@ export function NewWorkspaceChoice({ first, hasPersonal = false }: { first: bool
         <section className="card flex flex-col">
           <h2 className="text-lg font-semibold">Bireysel</h2>
           <p className="mt-1 flex-1 text-sm text-slate-600">
-            Şirket kurmadan kendi adına toplantı odası aç. Serbest çalışanlar, danışmanlar ve kişisel görüşmeler için.
+            Şirket kurmadan kendi adına toplantı salonu aç. Serbest çalışanlar, danışmanlar ve kişisel görüşmeler için.
           </p>
           <form action={createPersonalWorkspaceAction} className="mt-4">
             <button className="btn-primary w-full" type="submit" data-testid="choose-personal">
@@ -22,7 +22,7 @@ export function NewWorkspaceChoice({ first, hasPersonal = false }: { first: bool
         </section>
         <section className="card flex flex-col">
           <h2 className="text-lg font-semibold">Şirket</h2>
-          <p className="mt-1 text-sm text-slate-600">Ekibini davet et, şirket adına kalıcı toplantı odaları oluştur.</p>
+          <p className="mt-1 text-sm text-slate-600">Ekibini davet et, şirket adına kalıcı toplantı salonları oluştur.</p>
           <form action={createWorkspaceAction} className="mt-4 space-y-3">
             <div>
               <label className="label" htmlFor="name">Şirket adı</label>

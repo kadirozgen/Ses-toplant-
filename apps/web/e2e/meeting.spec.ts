@@ -263,7 +263,7 @@ test("kamera: misafir açar, moderatör görür ve kapatır; misafir kamerası y
   await expect(host.page.getByTestId("camera-toggle")).toBeVisible();
 });
 
-test("moderatör odaya yazı ve PDF bırakır; misafir görür ve indirir, kendisi bırakamaz", async ({ browser }) => {
+test("moderatör salona yazı ve PDF bırakır; misafir görür ve indirir, kendisi bırakamaz", async ({ browser }) => {
   const host = await newUserWithWorkspace(browser, "Belge Sahibi", "Belge A.Ş.");
   await joinMeeting(host.page, host.roomPath);
   const gCtx = await browser.newContext();
@@ -274,7 +274,7 @@ test("moderatör odaya yazı ve PDF bırakır; misafir görür ve indirir, kendi
   await host.page.getByTestId("doc-write").click();
   await host.page.getByLabel("Başlık").fill("Gündem");
   await host.page.getByLabel("Yazı").fill("1. Satışlar\n2. Yeni ürün");
-  await host.page.getByRole("button", { name: "Odaya bırak" }).click();
+  await host.page.getByRole("button", { name: "Salona bırak" }).click();
 
   // Misafire bildirim gelir, "Aç" ile belgeler açılır
   const toast = guest.getByTestId("toast").filter({ hasText: "Moderatör bir belge bıraktı: Gündem" });

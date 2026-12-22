@@ -66,7 +66,7 @@ export function DocsPanel({ docs, refresh, isHost }: { docs: RoomDoc[]; refresh:
       const d = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : {};
       return toast({ text: d.error ?? "Yüklenemedi", tone: "warn" });
     }
-    toast({ text: "Belge odaya bırakıldı. Herkes görebilir." });
+    toast({ text: "Belge salona bırakıldı. Herkes görebilir." });
     setMode("none");
     await refresh();
   }
@@ -110,7 +110,7 @@ export function DocsPanel({ docs, refresh, isHost }: { docs: RoomDoc[]; refresh:
     <div className="flex min-h-0 flex-1 flex-col" data-testid="docs-panel">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {docs.length === 0 && (
-          <p className="px-2 py-8 text-center text-slate-400">{isHost ? "Odaya henüz belge bırakmadınız." : "Moderatör henüz belge bırakmadı."}</p>
+          <p className="px-2 py-8 text-center text-slate-400">{isHost ? "Salona henüz belge bırakmadınız." : "Moderatör henüz belge bırakmadı."}</p>
         )}
         {docs.map((d) => (
           <div key={d.id} className="rounded-xl bg-surface-2 p-3 ring-1 ring-white/5" data-testid="doc-item">
@@ -160,7 +160,7 @@ export function DocsPanel({ docs, refresh, isHost }: { docs: RoomDoc[]; refresh:
               <input name="title" className="w-full rounded-lg bg-surface-0 px-3 py-2 text-white ring-1 ring-white/10" placeholder="Başlık (ör. Gündem)" maxLength={120} aria-label="Başlık" />
               <textarea name="text" required rows={4} className="w-full rounded-lg bg-surface-0 px-3 py-2 text-white ring-1 ring-white/10" placeholder="Yazınız" aria-label="Yazı" />
               <div className="flex gap-2">
-                <button className="flex-1 rounded-lg bg-brand-600 py-2.5 font-semibold text-white" disabled={busy} type="submit">Odaya bırak</button>
+                <button className="flex-1 rounded-lg bg-brand-600 py-2.5 font-semibold text-white" disabled={busy} type="submit">Salona bırak</button>
                 <button className="rounded-lg bg-surface-3 px-4 py-2.5 text-slate-200" type="button" onClick={() => setMode("none")}>Vazgeç</button>
               </div>
             </form>

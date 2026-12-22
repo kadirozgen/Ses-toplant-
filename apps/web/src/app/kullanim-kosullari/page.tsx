@@ -11,7 +11,7 @@ export default function TermsPage() {
       <p>Bu koşullar, Online Sohbet Toplantı hizmetini (sesli ve görüntülü iş toplantısı) kullanan herkes için geçerlidir. Hizmeti kullanarak bu koşulları kabul etmiş olursunuz.</p>
 
       <Section title="1. Hizmet">
-        <p>Online Sohbet Toplantı; hesap açan kullanıcılara toplantı odası, moderatör araçları, toplantı kaydı ve planlı toplantı sunar. Misafirler hesap açmadan, kendilerine gönderilen linkle katılabilir.</p>
+        <p>Online Sohbet Toplantı; hesap açan kullanıcılara toplantı salonu, moderatör araçları, toplantı kaydı ve planlı toplantı sunar. Misafirler hesap açmadan, kendilerine gönderilen linkle katılabilir.</p>
       </Section>
 
       <Section title="2. Hesap">

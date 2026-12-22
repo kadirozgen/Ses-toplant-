@@ -30,7 +30,7 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
       ) : (
         <div className="card mt-8">
           <h1 className="text-xl font-bold">{ws.name} sizi davet ediyor</h1>
-          <p className="mt-2 text-slate-600">Katılınca şirketin toplantı odalarını görür ve toplantılarda moderatör olursunuz.</p>
+          <p className="mt-2 text-slate-600">Katılınca şirketin toplantı salonlarını görür ve toplantılarda moderatör olursunuz.</p>
           {hata === "limit_reached" && (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">
               Bu şirket ücretsiz plandaki üye sınırına ulaştı. Yöneticinin Premium'a geçmesi gerekiyor.

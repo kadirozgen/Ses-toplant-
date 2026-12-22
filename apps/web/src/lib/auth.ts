@@ -66,6 +66,17 @@ export const auth = betterAuth({
       });
     },
   },
+  // Engellenen hesap yeni oturum açamaz (şifre, e-posta doğrulama ya da Google fark etmez)
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const [u] = await db.select({ blocked: schema.user.blocked }).from(schema.user).where(eq(schema.user.id, session.userId));
+          if (u?.blocked) return false;
+        },
+      },
+    },
+  },
   socialProviders: socialProvidersConfig(),
   // Apple girişi form POST ile döner
   trustedOrigins: ["https://appleid.apple.com"],

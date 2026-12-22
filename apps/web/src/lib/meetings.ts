@@ -34,7 +34,7 @@ export async function listUpcoming(workspaceId: string) {
 
 export async function scheduleMeeting(workspaceId: string, userId: string, input: { roomId: string; title: string; startsAt: Date; autoRecord: boolean }) {
   const [room] = await db.select().from(schema.room).where(and(eq(schema.room.id, input.roomId), eq(schema.room.workspaceId, workspaceId)));
-  if (!room) throw new Error("Oda bulunamadı");
+  if (!room) throw new Error("Salon bulunamadı");
   await db.insert(schema.scheduledMeeting).values({ id: newId(), workspaceId, createdBy: userId, ...input });
 }
 

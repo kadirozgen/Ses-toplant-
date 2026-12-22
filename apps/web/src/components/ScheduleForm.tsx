@@ -27,7 +27,7 @@ export function ScheduleForm({
       </div>
       {rooms.length > 1 ? (
         <div>
-          <label className="label" htmlFor="s-room">Oda</label>
+          <label className="label" htmlFor="s-room">Salon</label>
           <select className="input" id="s-room" name="roomId">
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>{r.name}</option>

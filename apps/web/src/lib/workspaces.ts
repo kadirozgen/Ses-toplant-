@@ -36,7 +36,7 @@ export async function createWorkspace(ownerId: string, name: string, kind: "comp
     await tx.insert(room).values({
       id: newId(),
       workspaceId: id,
-      name: kind === "personal" ? "Kişisel odam" : "Genel toplantı",
+      name: kind === "personal" ? "Kişisel salonum" : "Genel toplantı",
       code: generateRoomCode(),
       hostCode: generateRoomCode(),
       createdBy: ownerId,
@@ -81,7 +81,7 @@ export async function createRoom(workspaceId: string, userId: string, name: stri
       .returning({ code: room.code });
     if (inserted.length) return inserted[0].code;
   }
-  throw new Error("Oda kodu üretilemedi");
+  throw new Error("Salon kodu üretilemedi");
 }
 
 export type LinkKind = "guest" | "host";
@@ -101,7 +101,7 @@ export async function resetRoomCode(workspaceId: string, roomId: string, which: 
       /* nadir kod çakışması, tekrar dene */
     }
   }
-  throw new Error("Oda kodu üretilemedi");
+  throw new Error("Salon kodu üretilemedi");
 }
 
 export async function deleteRoom(workspaceId: string, roomId: string) {
@@ -128,13 +128,19 @@ export async function findRoomByCode(code: string) {
     .select(roomFields)
     .from(room)
     .innerJoin(workspace, eq(workspace.id, room.workspaceId))
-    .where(or(eq(room.code, code), eq(room.hostCode, code)));
+    .innerJoin(user, eq(user.id, workspace.ownerId))
+    .where(and(or(eq(room.code, code), eq(room.hostCode, code)), eq(user.blocked, false)));
   return row ? { ...row, viaHostLink: row.hostCode === code } : null;
 }
 
 /** Bekleme odasından kabul edilen misafir için (misafir linkiyle gelmiştir) */
 export async function findRoomById(id: string) {
-  const [row] = await db.select(roomFields).from(room).innerJoin(workspace, eq(workspace.id, room.workspaceId)).where(eq(room.id, id));
+  const [row] = await db
+    .select(roomFields)
+    .from(room)
+    .innerJoin(workspace, eq(workspace.id, room.workspaceId))
+    .innerJoin(user, eq(user.id, workspace.ownerId))
+    .where(and(eq(room.id, id), eq(user.blocked, false)));
   return row ? { ...row, viaHostLink: false } : null;
 }
 

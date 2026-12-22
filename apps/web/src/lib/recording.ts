@@ -32,7 +32,7 @@ export async function activeEgress(livekitName: string) {
 
 export async function startRecording(roomId: string, startedByName: string | null, scheduledId?: string) {
   const [room] = await db.select().from(schema.room).where(eq(schema.room.id, roomId));
-  if (!room) return { ok: false as const, error: "Oda bulunamadı." };
+  if (!room) return { ok: false as const, error: "Salon bulunamadı." };
   const name = livekitRoomName(roomId);
   if ((await activeEgress(name)).length) return { ok: false as const, error: "Kayıt zaten sürüyor." };
 

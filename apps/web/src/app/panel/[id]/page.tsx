@@ -11,6 +11,7 @@ import { VerifyEmailBanner } from "@/components/PasswordForms";
 import { ConfirmButton, ScheduleForm } from "@/components/ScheduleForm";
 import { mailUiEnabled } from "@/lib/mail";
 import { formatTr, listRecordings, listUpcoming } from "@/lib/meetings";
+import { isAdmin } from "@/lib/admin";
 import { shareKey } from "@/lib/recording";
 import { recordingExpiresAt } from "@/lib/recording-rules";
 import { setRoomLobbyAction, createRoomAction, deleteRecordingAction, deleteRoomAction, deleteScheduledAction, scheduleMeetingAction, resetRoomLinkAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
@@ -60,6 +61,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
                 ))}
               <Link href="/panel/yeni" className="text-brand-700">+ Yeni alan</Link>
             </nav>
+            {isAdmin(session.user) && <Link href="/yonetim" className="font-semibold text-brand-700">Yönetici</Link>}
             <span className="text-slate-600">{session.user.name}</span>
             <form action={signOutAction}>
               <button className="btn-secondary py-1.5" type="submit">Çıkış</button>
@@ -97,8 +99,8 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
         </div>
 
         <section className="card">
-          <h2 className="text-lg font-semibold">Toplantı odaları</h2>
-          <p className="text-sm text-slate-600">Her odanın bir misafir, bir moderatör linki var. Linkler siz yenileyene kadar geçerlidir; yenilenince eski link çalışmaz, süren toplantı etkilenmez.</p>
+          <h2 className="text-lg font-semibold">Toplantı salonları</h2>
+          <p className="text-sm text-slate-600">Her salonun bir misafir, bir moderatör linki var. Linkler siz yenileyene kadar geçerlidir; yenilenince eski link çalışmaz, süren toplantı etkilenmez.</p>
           <ul className="mt-4 divide-y divide-slate-100" data-testid="room-list">
             {rooms.map((r) => {
               const url = `${base}/t/${r.code}`;
@@ -111,7 +113,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
                       <Link href={`/t/${r.code}`} className="btn-primary">Başlat</Link>
                       {isOwner && rooms.length > 1 && (
                         <form action={deleteRoomAction.bind(null, id, r.id)}>
-                          <button className="btn-secondary text-red-600" type="submit" aria-label={`${r.name} odasını sil`}>Sil</button>
+                          <button className="btn-secondary text-red-600" type="submit" aria-label={`${r.name} salonunu sil`}>Sil</button>
                         </form>
                       )}
                     </div>
@@ -131,15 +133,15 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
             })}
           </ul>
           <form action={createRoomAction.bind(null, id)} className="mt-4 flex gap-2">
-            <input className="input" name="name" placeholder="Yeni oda adı (ör. Haftalık satış)" required minLength={2} maxLength={60} aria-label="Yeni oda adı" />
-            <button className="btn-secondary shrink-0" type="submit">Oda ekle</button>
+            <input className="input" name="name" placeholder="Yeni salon adı (ör. Haftalık satış)" required minLength={2} maxLength={60} aria-label="Yeni salon adı" />
+            <button className="btn-secondary shrink-0" type="submit">Salon ekle</button>
           </form>
         </section>
 
 
         <section className="card" data-testid="schedule-section">
           <h2 className="text-lg font-semibold">Planlı toplantılar</h2>
-          <p className="text-slate-600">Tarih ve saati seçin. Saati gelince biri odaya girdiğinde kayıt kendiliğinden başlar.</p>
+          <p className="text-slate-600">Tarih ve saati seçin. Saati gelince biri salona girdiğinde kayıt kendiliğinden başlar.</p>
           {upcoming.length > 0 && (
             <ul className="mt-4 divide-y divide-slate-100">
               {upcoming.map((m) => (

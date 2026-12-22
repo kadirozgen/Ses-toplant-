@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Geçersiz istek" }, { status: 400 });
   const roomId = roomIdFromLivekitName(claims.room);
-  if (!roomId) return NextResponse.json({ error: "Oda bulunamadı." }, { status: 404 });
+  if (!roomId) return NextResponse.json({ error: "Salon bulunamadı." }, { status: 404 });
 
   try {
     if (parsed.data.action === "start") {

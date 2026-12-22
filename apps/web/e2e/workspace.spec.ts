@@ -8,8 +8,8 @@ test("davet linki, moderatör yetkisi ve ücretsiz plan üye sınırı", async (
   const invitePath = new URL(inviteUrl).pathname;
 
   // Yeni oda ekleme
-  await owner.page.getByLabel("Yeni oda adı").fill("Haftalık satış");
-  await owner.page.getByRole("button", { name: "Oda ekle" }).click();
+  await owner.page.getByLabel("Yeni salon adı").fill("Haftalık satış");
+  await owner.page.getByRole("button", { name: "Salon ekle" }).click();
   await expect(owner.page.getByTestId("room-list")).toContainText("Haftalık satış");
 
   // 2 üye katılabilir (sahip + 2 = 3)
@@ -43,13 +43,13 @@ test("davet linki, moderatör yetkisi ve ücretsiz plan üye sınırı", async (
   await expect(owner.page.getByText("Üye sınırına ulaştınız")).toBeVisible();
 });
 
-test("bireysel kullanım: şirket kurmadan kişisel oda, sonra şirket ekleme", async ({ browser }) => {
+test("bireysel kullanım: şirket kurmadan kişisel salon, sonra şirket ekleme", async ({ browser }) => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await register(page, "Serbest Çalışan");
   await page.getByTestId("choose-personal").click();
   await expect(page.getByRole("heading", { name: "Kişisel alanım" })).toBeVisible();
-  await expect(page.getByTestId("room-list")).toContainText("Kişisel odam");
+  await expect(page.getByTestId("room-list")).toContainText("Kişisel salonum");
   await expect(page.getByText("Davet linki")).toHaveCount(0);
 
   // Kişisel odaya moderatör olarak girer

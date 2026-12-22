@@ -20,7 +20,7 @@ export function GET() {
 - Toplantı linkini WhatsApp ile gönderme
 - Bekleme odası: moderatör kabul eder; misafir referans kişi yazabilir, moderatör girişten önce soru sorabilir
 - Moderatör yetkileri: ses ve kamera kapatma, söz verme, kapıyı kilitleme, toplantıdan çıkarma
-- Ekran paylaşımı, sohbet, söz isteme, odaya belge bırakma
+- Ekran paylaşımı, sohbet, söz isteme, salona belge bırakma
 - Toplantı kaydı (yalnız moderatör), planlı toplantı ve takvime ekleme
 
 ## Sayfalar

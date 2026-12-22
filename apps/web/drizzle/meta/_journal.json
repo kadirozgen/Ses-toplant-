@@ -43,6 +43,13 @@
       "when": 1797858506623,
       "tag": "0005_lobby_reference_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797947720794,
+      "tag": "0006_blocked_and_salon",
+      "breakpoints": true
     }
   ]
 }
