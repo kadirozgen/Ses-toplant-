@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Toplantı · Kolay sesli ve görüntülü toplantı";
+export const alt = "Online Sohbet Toplantı · Kolay sesli ve görüntülü toplantı";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -30,7 +30,7 @@ export default function OgImage() {
               <line x1="12" y1="19" x2="12" y2="22" />
             </svg>
           </div>
-          <div style={{ fontSize: 64, fontWeight: 700 }}>Toplantı</div>
+          <div style={{ fontSize: 64, fontWeight: 700 }}>Online Sohbet Toplantı</div>
         </div>
         <div style={{ marginTop: 48, fontSize: 60, fontWeight: 700, lineHeight: 1.15 }}>Linki gönderin, herkes tek tıkla girsin.</div>
         <div style={{ marginTop: 28, fontSize: 32, opacity: 0.85 }}>Sesli ve görüntülü toplantı · İndirmeden çalışır · Ücretsiz başlayın</div>

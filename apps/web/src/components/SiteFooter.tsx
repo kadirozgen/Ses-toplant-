@@ -23,7 +23,7 @@ export function SiteFooter({ dark = false }: { dark?: boolean }) {
           <ConsentSettingsLink className={`underline-offset-4 hover:underline ${dark ? "hover:text-slate-300" : "hover:text-slate-800"}`} />
         )}
       </nav>
-      <p className="mt-3">© {new Date().getFullYear()} Toplantı · Veriler AB&apos;de (Almanya) işlenir.</p>
+      <p className="mt-3">© {new Date().getFullYear()} Online Sohbet Toplantı · Veriler AB&apos;de (Almanya) işlenir.</p>
     </footer>
   );
 }

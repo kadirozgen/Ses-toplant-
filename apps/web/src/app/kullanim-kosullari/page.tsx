@@ -2,16 +2,16 @@ import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { PLANS } from "@kobi/shared";
 
-export const metadata = { title: "Kullanım koşulları", description: "Toplantı hizmetinin kullanım koşulları.", alternates: { canonical: "/kullanim-kosullari" } };
+export const metadata = { title: "Kullanım koşulları", description: "Online Sohbet Toplantı hizmetinin kullanım koşulları.", alternates: { canonical: "/kullanim-kosullari" } };
 
 export default function TermsPage() {
   const free = PLANS.free;
   return (
     <LegalPage title="Kullanım koşulları">
-      <p>Bu koşullar, Toplantı hizmetini (sesli ve görüntülü iş toplantısı) kullanan herkes için geçerlidir. Hizmeti kullanarak bu koşulları kabul etmiş olursunuz.</p>
+      <p>Bu koşullar, Online Sohbet Toplantı hizmetini (sesli ve görüntülü iş toplantısı) kullanan herkes için geçerlidir. Hizmeti kullanarak bu koşulları kabul etmiş olursunuz.</p>
 
       <Section title="1. Hizmet">
-        <p>Toplantı; hesap açan kullanıcılara toplantı odası, moderatör araçları, toplantı kaydı ve planlı toplantı sunar. Misafirler hesap açmadan, kendilerine gönderilen linkle katılabilir.</p>
+        <p>Online Sohbet Toplantı; hesap açan kullanıcılara toplantı odası, moderatör araçları, toplantı kaydı ve planlı toplantı sunar. Misafirler hesap açmadan, kendilerine gönderilen linkle katılabilir.</p>
       </Section>
 
       <Section title="2. Hesap">

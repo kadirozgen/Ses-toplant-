@@ -9,7 +9,7 @@ export function Logo({ dark = false }: { dark?: boolean }) {
           <path d="M19 11a7 7 0 0 1-14 0M12 18v3" />
         </svg>
       </span>
-      Toplantı
+      Online Sohbet Toplantı
     </Link>
   );
 }

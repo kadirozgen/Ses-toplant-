@@ -40,7 +40,7 @@ export function JoinScreen({
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.container}>
-        <Text style={styles.logo}>Toplantı</Text>
+        <Text style={styles.logo}>Online Sohbet Toplantı</Text>
         <Text style={styles.title}>Toplantıya katıl</Text>
         <Text style={styles.sub}>Size gönderilen linki ya da kodu yapıştırın. Hesap gerekmez.</Text>
 

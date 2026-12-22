@@ -2,7 +2,7 @@ import { devices, expect, test } from "@playwright/test";
 
 test("uygulama olarak yüklenebilir: manifest, simgeler; iPhone'da Ana Ekrana Ekle adımları", async ({ browser, request }) => {
   const m = await (await request.get("/manifest.webmanifest")).json();
-  expect(m.name).toBe("Toplantı");
+  expect(m.name).toBe("Online Sohbet Toplantı");
   expect(m.display).toBe("standalone");
   for (const i of m.icons) expect((await request.get(i.src)).status()).toBe(200);
   expect((await request.get("/sw.js")).status()).toBe(200);

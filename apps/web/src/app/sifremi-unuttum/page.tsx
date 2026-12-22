@@ -1,7 +1,7 @@
 import { Logo } from "@/components/Logo";
 import { ForgotPasswordForm } from "@/components/PasswordForms";
 
-export const metadata = { title: "Şifremi unuttum", description: "Toplantı hesabınızın şifresini e-postanızla yenileyin.", alternates: { canonical: "/sifremi-unuttum" } };
+export const metadata = { title: "Şifremi unuttum", description: "Online Sohbet Toplantı hesabınızın şifresini e-postanızla yenileyin.", alternates: { canonical: "/sifremi-unuttum" } };
 
 export default function Page() {
   return (

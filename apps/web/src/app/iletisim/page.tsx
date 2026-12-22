@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { COMPANY } from "@/lib/company";
 
-export const metadata = { title: "İletişim ve künye", description: "Toplantı hizmet sağlayıcısı: Akıllı Sulama Sistemleri ve Otomasyonları Tic. Ltd. Şti., Alanya / Antalya. İletişim ve KVKK başvuruları.", alternates: { canonical: "/iletisim" } };
+export const metadata = { title: "İletişim ve künye", description: "Online Sohbet Toplantı hizmet sağlayıcısı: Akıllı Sulama Sistemleri ve Otomasyonları Tic. Ltd. Şti., Alanya / Antalya. İletişim ve KVKK başvuruları.", alternates: { canonical: "/iletisim" } };
 
 /** Künye: AB'de (ör. Almanya TMG/DDG §5) ve 6563 sayılı Kanun'da hizmet sağlayıcının kimliği açıkça yazılmalı. */
 export default function ContactPage() {

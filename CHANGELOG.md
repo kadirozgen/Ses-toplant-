@@ -3,6 +3,8 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) kuralına uyar. Tarihler GG.AA.YYYY.
 
 ## [Yayınlanmamış]
+### Değişti
+- Uygulamanın adı "Online Sohbet Toplantı" oldu; e-postalarda İşin Dijitali markası öne çıkıyor
 ### Eklendi
 - Çerez izni kutusu: Google Analytics yalnız "Kabul et" denirse yüklenir; altbilgide "Çerez ayarları"; toplantı ve panel sayfalarında ölçüm yok
 - SEO ve GEO: sayfa başlıkları ve açıklamaları, paylaşım kartı görseli, schema.org verisi (kuruluş, uygulama, sık sorulanlar), llms.txt, yerel bilgi (Alanya); özel sayfalar arama motorlarına kapalı

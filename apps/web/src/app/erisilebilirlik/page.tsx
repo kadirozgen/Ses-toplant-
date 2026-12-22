@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 
-export const metadata = { title: "Erişilebilirlik beyanı", description: "Toplantı'nın erişilebilirlik hedefi (WCAG 2.1 AA) ve bilinen eksikler.", alternates: { canonical: "/erisilebilirlik" } };
+export const metadata = { title: "Erişilebilirlik beyanı", description: "Online Sohbet Toplantı'nın erişilebilirlik hedefi (WCAG 2.1 AA) ve bilinen eksikler.", alternates: { canonical: "/erisilebilirlik" } };
 
 /** Avrupa Erişilebilirlik Yasası (AB 2019/882) ve EN 301 549 / WCAG 2.1 AA hedefi */
 export default function AccessibilityPage() {
   return (
     <LegalPage title="Erişilebilirlik beyanı" draft={false}>
-      <p>Toplantı&apos;yı herkesin, özellikle teknolojiyle arası iyi olmayanların da rahat kullanabilmesi için tasarlıyoruz. Hedefimiz WCAG 2.1 AA düzeyidir (Avrupa standardı EN 301 549).</p>
+      <p>Online Sohbet Toplantı&apos;yı herkesin, özellikle teknolojiyle arası iyi olmayanların da rahat kullanabilmesi için tasarlıyoruz. Hedefimiz WCAG 2.1 AA düzeyidir (Avrupa standardı EN 301 549).</p>
 
       <Section title="Neler yaptık">
         <ul className="list-disc space-y-1.5 pl-5">

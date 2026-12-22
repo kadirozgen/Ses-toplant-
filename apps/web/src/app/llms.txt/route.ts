@@ -4,7 +4,7 @@ import { SITE_URL } from "@/lib/site";
 
 /** Yapay zekâ arama motorları için sitenin özeti (llmstxt.org biçimi) */
 export function GET() {
-  const body = `# Toplantı
+  const body = `# Online Sohbet Toplantı
 
 > KOBİ'ler için Türkçe, sade online toplantı platformu. Misafirler uygulama indirmeden, gönderilen linke tıklayarak tarayıcıdan katılır. Sesli ve görüntülü görüşme, ekran paylaşımı, bekleme odası, toplantı kaydı ve planlı toplantı sunar. Turkish-language, simple video meeting service for small businesses in Türkiye.
 

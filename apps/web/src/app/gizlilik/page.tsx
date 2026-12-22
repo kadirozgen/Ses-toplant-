@@ -2,14 +2,14 @@ import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { COMPANY } from "@/lib/company";
 
-export const metadata = { title: "Gizlilik ve KVKK aydınlatma metni", description: "Toplantı hizmetinde kişisel verilerin nasıl işlendiği: KVKK aydınlatma metni, yurt dışı aktarım, haklarınız.", alternates: { canonical: "/gizlilik" } };
+export const metadata = { title: "Gizlilik ve KVKK aydınlatma metni", description: "Online Sohbet Toplantı hizmetinde kişisel verilerin nasıl işlendiği: KVKK aydınlatma metni, yurt dışı aktarım, haklarınız.", alternates: { canonical: "/gizlilik" } };
 
 export default function PrivacyPage() {
   return (
     <LegalPage title="Kişisel Verilerin Korunması Aydınlatma Metni">
 
         <p>
-          Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) 10. maddesi uyarınca, Toplantı hizmetini
+          Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) 10. maddesi uyarınca, Online Sohbet Toplantı hizmetini
           (toplanti.isindijitali.com.tr) kullanırken kişisel verilerinizin nasıl işlendiğini anlatır.
         </p>
 

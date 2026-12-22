@@ -1,4 +1,4 @@
-# Toplantı
+# Online Sohbet Toplantı
 
 KOBİ'ler için sade, Türkçe, sesli ve görüntülü iş toplantısı platformu. Okuma yazma bilen herkesin rahat kullanması için büyük, yazılı düğmeler ve az seçenekle tasarlandı.
 

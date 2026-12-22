@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Toplantı",
-    short_name: "Toplantı",
+    name: "Online Sohbet Toplantı",
+    short_name: "Sohbet Toplantı",
     description: "Kolay sesli ve görüntülü toplantı",
     lang: "tr",
     start_url: "/panel",

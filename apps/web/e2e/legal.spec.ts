@@ -45,10 +45,10 @@ test("SEO: başlık, açıklama, paylaşım kartı, yapılandırılmış veri; �
 
   const og = await request.get("/opengraph-image");
   expect(og.headers()["content-type"]).toContain("image/png");
-  expect(await (await request.get("/llms.txt")).text()).toContain("# Toplantı");
+  expect(await (await request.get("/llms.txt")).text()).toContain("# Online Sohbet Toplantı");
 
   await page.goto("/kayit");
-  await expect(page).toHaveTitle("Ücretsiz kayıt · Toplantı");
+  await expect(page).toHaveTitle("Ücretsiz kayıt · Online Sohbet Toplantı");
 });
 
 test("SEO: toplantı ve panel sayfaları arama motorlarına kapalı", async ({ browser }) => {

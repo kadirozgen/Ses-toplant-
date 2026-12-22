@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 
-export const metadata = { title: "Çerez politikası", description: "Toplantı yalnızca zorunlu çerez kullanır; reklam ve takip çerezi yoktur.", alternates: { canonical: "/cerez-politikasi" } };
+export const metadata = { title: "Çerez politikası", description: "Online Sohbet Toplantı yalnızca zorunlu çerez kullanır; reklam ve takip çerezi yoktur.", alternates: { canonical: "/cerez-politikasi" } };
 
 const ITEMS = [
   { name: "__Secure-better-auth.session_token", kind: "Çerez (zorunlu)", why: "Giriş yaptığınızı hatırlar. Olmazsa her sayfada yeniden giriş gerekir.", time: "7 gün ya da çıkış yapana kadar" },
@@ -23,14 +23,14 @@ export default function CookiePage() {
     <LegalPage title="Çerez politikası">
       {analytics ? (
         <p>
-          Toplantı, hizmetin çalışması için <b>zorunlu</b> çerezler ve tarayıcı belleği kullanır; bunlar için izin gerekmez.
+          Online Sohbet Toplantı, hizmetin çalışması için <b>zorunlu</b> çerezler ve tarayıcı belleği kullanır; bunlar için izin gerekmez.
           Ziyaret sayısını ölçmek için Google Analytics çerezleri ise <b>yalnızca siz &quot;Kabul et&quot; derseniz</b> kullanılır
           (KVKK Kurulu çerez rehberi ve AB ePrivacy Yönergesi md. 5/3). Reklam ya da takip çerezi yoktur. Toplantı ve panel
           sayfalarında hiç ölçüm yapılmaz. Kararınızı sayfanın altındaki &quot;Çerez ayarları&quot; ile istediğiniz zaman değiştirebilirsiniz.
         </p>
       ) : (
         <p>
-          Toplantı yalnızca hizmetin çalışması için <b>zorunlu</b> çerez ve tarayıcı belleği kullanır. Reklam, analiz ya da takip
+          Online Sohbet Toplantı yalnızca hizmetin çalışması için <b>zorunlu</b> çerez ve tarayıcı belleği kullanır. Reklam, analiz ya da takip
           çerezi <b>yoktur</b>; bu yüzden size çerez onayı sorulmaz (AB ePrivacy Yönergesi md. 5/3 ve KVKK Kurulu çerez rehberi:
           zorunlu çerezler için açık rıza gerekmez).
         </p>

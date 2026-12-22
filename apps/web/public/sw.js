@@ -1,4 +1,4 @@
-// Toplantı: ana ekrana eklenebilmesi için basit hizmet çalışanı.
+// Online Sohbet Toplantı: ana ekrana eklenebilmesi için basit hizmet çalışanı.
 // Yalnız sayfa açılışlarını izler; internet yoksa kısa bir uyarı gösterir. Başka hiçbir isteğe dokunmaz.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
