@@ -10,8 +10,8 @@ test("sesli sohbet: dinleyici konuşamaz, söz ister, moderatör tek dokunuşla 
   await register(admin, "Site Yonetici Iki", "/panel", ADMIN);
   await admin.goto(`/yonetim?ara=${encodeURIComponent(host.email)}`);
   admin.on("dialog", (d) => d.accept());
-  await admin.getByTestId("admin-workspaces").getByRole("button", { name: "Sesli Sohbet yap" }).click();
-  await expect(admin.getByTestId("admin-workspaces")).toContainText("Sesli Sohbet ·");
+  await admin.getByTestId("admin-workspaces").getByRole("button", { name: "Sesli Sohbet", exact: true }).click();
+  await expect(admin.getByTestId("admin-workspaces").locator('[aria-current="true"]')).toHaveText("Sesli Sohbet");
 
   await host.page.reload();
   await expect(host.page.getByLabel("Kayıt kendiliğinden başlasın")).not.toBeChecked();
