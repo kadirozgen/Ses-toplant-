@@ -41,10 +41,7 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
               <button className="btn-primary w-full" type="submit">Daveti kabul et</button>
             </form>
           ) : (
-            <div className="mt-5 flex gap-2">
-              <Link className="btn-primary flex-1" href={`/kayit?next=/davet/${token}`}>Kayıt ol</Link>
-              <Link className="btn-secondary flex-1" href={`/giris?next=/davet/${token}`}>Giriş yap</Link>
-            </div>
+            <Link className="btn-primary mt-5 w-full" href={`/giris?next=/davet/${token}`}>Giriş yap</Link>
           )}
         </div>
       )}

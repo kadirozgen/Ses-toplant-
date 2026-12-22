@@ -47,8 +47,10 @@ test("SEO: başlık, açıklama, paylaşım kartı, yapılandırılmış veri; �
   expect(og.headers()["content-type"]).toContain("image/png");
   expect(await (await request.get("/llms.txt")).text()).toContain("# Online Sohbet Toplantı");
 
-  await page.goto("/kayit");
-  await expect(page).toHaveTitle("Ücretsiz kayıt · Online Sohbet Toplantı");
+  // Eski kayıt adresi giriş sayfasına gider, "next" korunur
+  await page.goto("/kayit?next=/panel/yeni");
+  await expect(page).toHaveURL(/\/giris\?next=%2Fpanel%2Fyeni$/);
+  await expect(page).toHaveTitle("Giriş yap · Online Sohbet Toplantı");
 });
 
 test("SEO: toplantı ve panel sayfaları arama motorlarına kapalı", async ({ browser }) => {

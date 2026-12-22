@@ -4,7 +4,9 @@ import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { db, schema } from "./db";
 import { socialProvidersConfig } from "./social";
-import { sendActionMail } from "./mail";
+import { eq } from "drizzle-orm";
+import { mailUiEnabled, sendActionMail } from "./mail";
+import { SITE_URL } from "./site";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -16,6 +18,24 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
+    // E-posta ile açılan hesap, adres doğrulanmadan kullanılamaz (e-posta kurulu değilse kimse kilitlenmesin)
+    requireEmailVerification: mailUiEnabled(),
+    // Şifre sıfırlama bağlantısı da adresin o kişiye ait olduğunu gösterir
+    onPasswordReset: async ({ user }) => {
+      await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
+    },
+    // Aynı adresle yeniden kayıt denenirse ekranda belli edilmez, sahibine haber verilir
+    onExistingUserSignUp: async ({ user }) => {
+      await sendActionMail({
+        to: user.email,
+        subject: "Zaten bir hesabınız var",
+        greeting: `Merhaba ${user.name},`,
+        body: "Bu e-posta adresiyle hesabınız zaten açık. Şifrenizi hatırlamıyorsanız aşağıdaki düğmeden yenisini belirleyebilirsiniz.",
+        button: "Şifremi yenile",
+        url: `${SITE_URL}/sifremi-unuttum`,
+        footer: "Bu denemeyi siz yapmadıysanız bu e-postayı silebilirsiniz. Şifreniz değişmez.",
+      });
+    },
     sendResetPassword: async ({ user, url }) => {
       await sendActionMail({
         to: user.email,
@@ -28,9 +48,10 @@ export const auth = betterAuth({
       });
     },
   },
-  // Doğrulama zorunlu değil (kullanım kolay kalsın); kayıtta e-posta gönderilir, panelde hatırlatılır
   emailVerification: {
     sendOnSignUp: true,
+    // Doğrulamadan girmeye çalışana e-posta yeniden gider
+    sendOnSignIn: true,
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24 * 3,
     sendVerificationEmail: async ({ user, url }) => {

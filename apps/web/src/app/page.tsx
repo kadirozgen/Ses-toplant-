@@ -8,7 +8,7 @@ import { Logo } from "@/components/Logo";
 import { JoinByCode } from "@/components/JoinByCode";
 
 const steps = [
-  { icon: UserPlus, title: "Kayıt olun", text: "Adınız, e-postanız ve bir şifre. Bir dakika sürer." },
+  { icon: UserPlus, title: "Giriş yapın", text: "Google hesabınızla ya da e-postanızla. Bir dakika sürer." },
   { icon: Link2, title: "Linki gönderin", text: "Size özel toplantı linkini WhatsApp ya da SMS ile paylaşın." },
   { icon: Mic, title: "Konuşun", text: "Linke tıklayan herkes toplantıya girer. Uygulama indirmek gerekmez." },
 ];
@@ -49,8 +49,7 @@ export default function Home() {
         <div className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
           <Logo dark />
           <nav className="flex items-center gap-2">
-            <Link href="/giris" className="btn text-slate-200 hover:bg-white/5 hover:text-white">Giriş yap</Link>
-            <Link href="/kayit" className="btn-primary hidden sm:inline-flex">Ücretsiz başla</Link>
+            <Link href="/giris" className="btn-primary">Giriş yap</Link>
           </nav>
         </div>
 
@@ -66,7 +65,7 @@ export default function Home() {
               Linki gönderin, herkes tek tıkla girsin. Sesli ya da görüntülü konuşun, ekranınızı ve belgelerinizi gösterin.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/kayit" className="btn-primary px-8 py-4 text-lg">Ücretsiz toplantı aç</Link>
+              <Link href="/giris" className="btn-primary px-8 py-4 text-lg">Ücretsiz toplantı aç</Link>
               <a href="#nasil" className="btn px-8 py-4 text-lg text-slate-200 ring-1 ring-white/15 hover:bg-white/5">Nasıl çalışır?</a>
             </div>
           </div>
@@ -144,7 +143,7 @@ export default function Home() {
                   <li>✓ {p.maxMembers ? `${p.maxMembers} ekip üyesi` : "Sınırsız ekip üyesi"}</li>
                   <li>✓ Kamera, ekran paylaşımı, sohbet, söz sırası</li>
                 </ul>
-                {!premium && <Link href="/kayit" className="btn-primary mt-8 w-full py-3.5 text-lg">Ücretsiz başla</Link>}
+                {!premium && <Link href="/giris" className="btn-primary mt-8 w-full py-3.5 text-lg">Ücretsiz başla</Link>}
               </div>
             );
           })}
@@ -171,7 +170,7 @@ export default function Home() {
           <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
           <h2 className="relative text-3xl font-bold text-white md:text-4xl">İlk toplantınızı şimdi açın</h2>
           <p className="relative mx-auto mt-3 max-w-xl text-lg text-white/85">Ücretsiz. Kredi kartı istemez. Bir dakikada hazır.</p>
-          <Link href="/kayit" className="relative mt-8 inline-flex rounded-2xl bg-white px-8 py-4 text-lg font-semibold text-brand-700 shadow-lg hover:bg-brand-50">
+          <Link href="/giris" className="relative mt-8 inline-flex rounded-2xl bg-white px-8 py-4 text-lg font-semibold text-brand-700 shadow-lg hover:bg-brand-50">
             Ücretsiz toplantı aç
           </Link>
         </div>

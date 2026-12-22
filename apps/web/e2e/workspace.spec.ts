@@ -18,7 +18,7 @@ test("davet linki, moderatör yetkisi ve ücretsiz plan üye sınırı", async (
     const page = await ctx.newPage();
     await page.goto(invitePath);
     await expect(page.getByRole("heading", { name: "Davet A.Ş. sizi davet ediyor" })).toBeVisible();
-    await page.getByRole("link", { name: "Kayıt ol" }).click();
+    await page.getByRole("link", { name: "Giriş yap" }).click();
     await register(page, name, invitePath);
     await page.getByRole("button", { name: "Daveti kabul et" }).click();
     await expect(page.getByRole("heading", { name: "Davet A.Ş." })).toBeVisible();

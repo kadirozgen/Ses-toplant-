@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { register } from "./helpers";
+import { register, uid } from "./helpers";
 
 type Mail = { to: string; subject: string; text: string };
 async function lastLink(request: import("@playwright/test").APIRequestContext, to: string, subject: string) {
@@ -15,15 +15,29 @@ async function lastLink(request: import("@playwright/test").APIRequestContext, t
   return link;
 }
 
-test("e-posta doğrulama ve şifremi unuttum", async ({ page, browser }) => {
+test("e-posta doğrulanmadan girilemez; doğrulama ve şifremi unuttum", async ({ page, browser }) => {
+  // Doğrulamadan giriş yok: e-posta yeniden gider
+  const fresh = `yeni.${uid()}@example.com`;
+  await page.goto("/giris");
+  await page.getByLabel("E-posta").fill(fresh);
+  await page.getByLabel("Şifre").fill("guvenli-sifre-123");
+  await page.getByRole("button", { name: "Devam et", exact: true }).click();
+  await page.getByLabel("Ad soyad").fill("Yeni Kisi");
+  await page.getByRole("button", { name: "Devam et", exact: true }).click();
+  await expect(page.getByTestId("check-mail")).toBeVisible();
+  await page.goto("/panel");
+  await expect(page).toHaveURL(/\/giris/);
+  await page.getByLabel("E-posta").fill(fresh);
+  await page.getByLabel("Şifre").fill("guvenli-sifre-123");
+  await page.getByRole("button", { name: "Devam et", exact: true }).click();
+  await expect(page.getByTestId("check-mail")).toBeVisible();
+
+  // Google hesabı bağlanamadıysa nedeni yazar
+  await page.goto("/giris?hata=sosyal&error=account_not_linked");
+  await expect(page.getByText("e-posta henüz doğrulanmamış")).toBeVisible();
+
   const email = await register(page, "Sifre Kisi");
   await page.getByTestId("choose-personal").click();
-  await expect(page.getByTestId("verify-banner")).toBeVisible();
-
-  // Doğrulama e-postası geldi, bağlantıya basınca uyarı kaybolur
-  const verify = await lastLink(page.request, email, "E-posta adresinizi doğrulayın");
-  await page.goto(verify);
-  await page.goto("/panel");
   await expect(page.getByRole("heading", { name: "Kişisel alanım" })).toBeVisible();
   await expect(page.getByTestId("verify-banner")).toHaveCount(0);
 
@@ -49,10 +63,10 @@ test("e-posta doğrulama ve şifremi unuttum", async ({ page, browser }) => {
   // Eski şifre çalışmaz, yeni şifre çalışır
   await p.getByLabel("E-posta").fill(email);
   await p.getByLabel("Şifre").fill("guvenli-sifre-123");
-  await p.getByRole("button", { name: "Giriş yap" }).click();
-  await expect(p.getByText("E-posta ya da şifre hatalı.")).toBeVisible();
+  await p.getByRole("button", { name: "Devam et", exact: true }).click();
+  await expect(p.getByTestId("new-account")).toBeVisible();
   await p.getByLabel("Şifre").fill("yepyeni-sifre-456");
-  await p.getByRole("button", { name: "Giriş yap" }).click();
+  await p.getByRole("button", { name: "Devam et", exact: true }).click();
   await expect(p.getByRole("heading", { name: "Kişisel alanım" })).toBeVisible();
 
   // Aynı bağlantı ikinci kez kullanılamaz

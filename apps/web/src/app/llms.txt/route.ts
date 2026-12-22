@@ -25,7 +25,7 @@ export function GET() {
 
 ## Sayfalar
 - [Ana sayfa](${SITE_URL}/): tanıtım, fiyatlar, sık sorulanlar
-- [Ücretsiz kayıt](${SITE_URL}/kayit)
+- [Giriş ve ücretsiz kayıt](${SITE_URL}/giris)
 - [Gizlilik ve KVKK](${SITE_URL}/gizlilik)
 - [Kullanım koşulları](${SITE_URL}/kullanim-kosullari)
 - [İletişim ve künye](${SITE_URL}/iletisim)

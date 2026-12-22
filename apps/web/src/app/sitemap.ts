@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = await siteOrigin();
-  return ["", "/kayit", "/giris", "/premium", "/gizlilik", "/cerez-politikasi", "/kullanim-kosullari", "/erisilebilirlik", "/iletisim"].map((p) => ({
+  return ["", "/giris", "/premium", "/gizlilik", "/cerez-politikasi", "/kullanim-kosullari", "/erisilebilirlik", "/iletisim"].map((p) => ({
     url: `${base}${p}`,
     changeFrequency: "monthly",
   }));
