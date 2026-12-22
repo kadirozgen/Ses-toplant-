@@ -1,15 +1,24 @@
 import Link from "next/link";
+import localFont from "next/font/local";
+import { LOGO_SYMBOL } from "@/lib/logo-svg";
+
+// Logodaki yazı tipi (Nunito, OFL lisansı: src/fonts/OFL.txt)
+const nunito = localFont({
+  src: [
+    { path: "../fonts/nunito-500.woff2", weight: "500" },
+    { path: "../fonts/nunito-800.woff2", weight: "800" },
+  ],
+  display: "swap",
+});
 
 export function Logo({ dark = false }: { dark?: boolean }) {
   return (
-    <Link href="/" className={`flex items-center gap-2 font-semibold ${dark ? "text-white" : "text-ink-900"}`}>
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-white" aria-hidden>
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" />
-          <path d="M19 11a7 7 0 0 1-14 0M12 18v3" />
-        </svg>
+    <Link href="/" className={`flex items-center gap-2 ${dark ? "text-white" : "text-[#1F2937]"}`}>
+      <svg viewBox="3 18 140 96" className="h-9 w-auto shrink-0 sm:h-10" aria-hidden dangerouslySetInnerHTML={{ __html: LOGO_SYMBOL }} />
+      <span className={`${nunito.className} leading-tight`}>
+        <span className="block text-[15px] font-extrabold sm:text-lg">Online Sohbet Toplantı</span>
+        <span className={`block text-xs font-medium ${dark ? "text-slate-300" : "text-slate-600"}`}>İşin Dijitali</span>
       </span>
-      Online Sohbet Toplantı
     </Link>
   );
 }

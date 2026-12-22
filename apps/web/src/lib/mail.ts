@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { SITE_URL } from "./site";
 
 export type Mail = { to: string; subject: string; text: string; html: string; at: number };
 
@@ -52,6 +53,7 @@ export async function sendActionMail(opts: { to: string; subject: string; greeti
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table width="100%" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden" cellpadding="0" cellspacing="0">
 <tr><td align="center" style="background:#0b8668;padding:24px 16px">
+<img src="${SITE_URL}/logo-mail.png" width="72" height="72" alt="" style="display:block;margin:0 auto 12px;border:0">
 <a href="${BRAND.url}" style="color:#fff;text-decoration:none;font-size:28px;font-weight:bold">${BRAND.name}</a>
 <div style="color:#d5f5ea;font-size:15px;padding-top:6px">Online Sohbet Toplantı</div>
 </td></tr>

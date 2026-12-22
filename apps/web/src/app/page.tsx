@@ -49,7 +49,7 @@ export default function Home() {
         <div className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
           <Logo dark />
           <nav className="flex items-center gap-2">
-            <Link href="/giris" className="btn-primary">Giriş yap</Link>
+            <Link href="/giris" className="btn-primary shrink-0 whitespace-nowrap px-4">Giriş yap</Link>
           </nav>
         </div>
 
