@@ -31,7 +31,7 @@ export default function TermsPage() {
       </Section>
 
       <Section title="4. Toplantı kaydı">
-        <p>Kaydı yalnızca moderatör başlatır ve kayıt sürerken herkes ekranda &quot;KAYIT&quot; işaretini görür. Kayıt yapan moderatör, katılımcıları önceden bilgilendirmekle yükümlüdür.</p>
+        <p>Kaydı yalnızca moderatör başlatır ve kayıt sürerken herkes ekranda &quot;KAYIT&quot; işaretini görür. Kayıt yapan moderatör, katılımcıları önceden bilgilendirmekle yükümlüdür. Bir kayıt en çok 2 saat sürer ve 24 saat sonra silinir. Moderatör kaydı paylaşırsa, paylaşımdan kendisi sorumludur.</p>
       </Section>
 
       <Section title="5. Ücretsiz ve Premium plan">

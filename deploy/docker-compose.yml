@@ -113,6 +113,8 @@ services:
         redis:
           address: 127.0.0.1:6390
         template_port: 7980
+        session_limits:
+          file_output_max_duration: 2h
         log_level: info
     volumes:
       - recordings:/out

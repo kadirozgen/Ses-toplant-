@@ -1,10 +1,12 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { and, eq, gt, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { EgressClient, EgressStatus, EncodedFileOutput, EncodedFileType, EncodingOptions } from "livekit-server-sdk";
 import { db, schema } from "./db";
 import { newId } from "./ids";
+import { MAX_RECORDING_MS, RECORDING_KEEP_MS } from "./recording-rules";
 import { livekitRoomName, roomService } from "./livekit";
 
 const env = (n: string, dev: string) => process.env[n] ?? (process.env.NODE_ENV === "production" ? "" : dev);
@@ -102,6 +104,53 @@ export async function syncRecordings(workspaceId?: string) {
       })
       .where(eq(schema.recording.id, r.id));
   }
+}
+
+/** 2 saati dolan kayıtları durdurur */
+export async function stopOverlongRecordings() {
+  const rows = await db
+    .select({ egressId: schema.recording.egressId })
+    .from(schema.recording)
+    .where(
+      and(
+        inArray(schema.recording.status, ["starting", "active"]),
+        lte(schema.recording.startedAt, new Date(Date.now() - MAX_RECORDING_MS)),
+      ),
+    );
+  await Promise.all(rows.map((r) => egressClient().stopEgress(r.egressId).catch(() => undefined)));
+}
+
+/** Saklama süresi dolan kayıtların dosyasını ve satırını siler */
+export async function purgeExpiredRecordings() {
+  const cutoff = Date.now() - RECORDING_KEEP_MS;
+  const rows = await db
+    .select({ id: schema.recording.id })
+    .from(schema.recording)
+    .where(
+      or(
+        lt(schema.recording.endedAt, new Date(cutoff)),
+        // Bitişi hiç bildirilmemiş (takılı kalmış) kayıtlar
+        and(isNull(schema.recording.endedAt), lt(schema.recording.startedAt, new Date(cutoff - MAX_RECORDING_MS))),
+      ),
+    );
+  for (const r of rows) {
+    // Dosya silinemezse satır kalsın, sonraki turda yeniden denensin
+    await fs.promises.rm(recordingFile(r.id), { force: true });
+    await db.delete(schema.recording).where(eq(schema.recording.id, r.id));
+  }
+  return rows.length;
+}
+
+const shareSecret = () => env("BETTER_AUTH_SECRET", "dev-secret");
+
+/** Paylaşım linkindeki anahtar. Kayıt silinince link de çalışmaz. */
+export const shareKey = (id: string) => createHmac("sha256", shareSecret()).update(`recording-share:${id}`).digest("base64url");
+
+export function validShareKey(id: string, key: string | null | undefined) {
+  if (!key || !shareSecret()) return false;
+  const a = Buffer.from(key);
+  const b = Buffer.from(shareKey(id));
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /**

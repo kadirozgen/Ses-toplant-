@@ -6,7 +6,7 @@ export const metadata = { title: "Gizlilik ve KVKK aydınlatma metni", descripti
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Kişisel Verilerin Korunması Aydınlatma Metni">
+    <LegalPage title="Kişisel Verilerin Korunması Aydınlatma Metni" draft={false}>
 
         <p>
           Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) 10. maddesi uyarınca, Online Sohbet Toplantı hizmetini
@@ -31,11 +31,30 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
+        <Section title="Google ile giriş yaparsanız">
+          <p>&quot;Google ile devam et&quot; düğmesini kullanırsanız Google hesabınızdan yalnızca şu bilgileri alırız:</p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li><b>Ad soyad:</b> panelde ve toplantılarda adınızı göstermek için.</li>
+            <li><b>E-posta adresi:</b> hesabınızı açmak, sizi tanımak ve hesapla ilgili e-postaları göndermek için.</li>
+            <li><b>Profil fotoğrafı bağlantısı:</b> hesap profilinizin bir parçası olarak saklanır.</li>
+          </ul>
+          <p>
+            Google hesabınızdaki e-postalarınıza, dosyalarınıza, takviminize ya da kişilerinize erişmeyiz. Google şifrenizi görmeyiz.
+            Bu bilgiler yalnızca giriş yapmanız ve hizmeti kullanmanız için işlenir; satılmaz, reklam için kullanılmaz, yapay zekâ eğitiminde kullanılmaz.
+            Sunucumuzda (Almanya) saklanır ve bu metnin 6. bölümünde sayılanlar dışında kimseye aktarılmaz.
+          </p>
+          <p>
+            Hesabınızı ve Google&apos;dan alınan bilgilerinizi sildirmek için{" "}
+            <a href={`mailto:${COMPANY.email}`} className="underline">{COMPANY.email}</a> adresine yazın; en geç 30 gün içinde sileriz.
+            Uygulamanın erişimini Google hesabınızın &quot;Üçüncü taraf bağlantıları&quot; bölümünden de kaldırabilirsiniz.
+          </p>
+        </Section>
+
         <Section title="3. Toplantı kaydı hakkında">
           <p>
             Kaydı yalnızca toplantının moderatörü başlatabilir. Kayıt başladığında tüm katılımcılara bildirim gösterilir ve
             kayıt süresince ekranın üstünde kırmızı &quot;KAYIT&quot; işareti görünür. Kaydedilmek istemeyen katılımcı
-            toplantıdan ayrılabilir. Kayıtlara yalnızca ilgili çalışma alanının üyeleri erişebilir; üyeler kayıtları istedikleri
+            toplantıdan ayrılabilir. Kayıtlara ilgili çalışma alanının üyeleri ve üyelerin paylaşım linki gönderdiği kişiler erişebilir; üyeler kayıtları istedikleri
             zaman silebilir. Kayıt yapan çalışma alanı, katılımcılarını bilgilendirmekten kendisi de sorumludur.
           </p>
         </Section>
@@ -55,8 +74,8 @@ export default function PrivacyPage() {
             Avrupa Birliği Genel Veri Koruma Tüzüğü&apos;ne (GDPR) tabidir.
           </p>
           <p>
-            Bu aktarım, KVKK 9. maddesi uyarınca, sunucu hizmeti aldığımız şirketle imzalanan ve Kişisel Verileri Koruma
-            Kurumu&apos;na bildirilen <b>standart sözleşme</b> güvencesine dayanır. Alan adı ve güvenlik hizmeti için
+            Bu aktarım için KVKK 9. maddesinde öngörülen <b>standart sözleşme</b> ve Kişisel Verileri Koruma Kurumu&apos;na
+            bildirim süreci henüz tamamlanmamıştır. Alan adı ve güvenlik hizmeti için
             Cloudflare kullanılır; trafik Cloudflare ağı üzerinden geçer.
           </p>
         </Section>
@@ -74,7 +93,7 @@ export default function PrivacyPage() {
         <Section title="7. Ne kadar süre saklıyoruz?">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>Hesap bilgileri: hesabınız açık olduğu sürece.</li>
-            <li>Toplantı kayıtları: çalışma alanı silene kadar.</li>
+            <li>Toplantı kayıtları: kayıt bittikten 24 saat sonra kendiliğinden silinir; çalışma alanı daha önce de silebilir. Bir kayıt en çok 2 saat sürer.</li>
             <li>Sohbet mesajları ve canlı ses: saklanmaz.</li>
             <li>Güvenlik kayıtları: yasal süreler boyunca.</li>
           </ul>

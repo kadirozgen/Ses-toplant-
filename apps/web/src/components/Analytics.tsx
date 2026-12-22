@@ -8,7 +8,7 @@ const KEY = "toplanti:cookie-consent"; // "granted" | "denied"
 export const OPEN_CONSENT_EVENT = "toplanti:open-consent";
 
 /** Kişiye özel sayfalarda (toplantı, panel, davet) ölçüm yapılmaz */
-const PRIVATE = ["/t/", "/panel", "/davet", "/sifre-yenile"];
+const PRIVATE = ["/t/", "/panel", "/davet", "/izle/", "/sifre-yenile"];
 
 /**
  * Google Analytics, yalnızca kullanıcı "Kabul et" derse yüklenir (KVKK ve AB ePrivacy).

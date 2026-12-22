@@ -28,7 +28,7 @@ const faq = [
   { q: "Ücretsiz sürümde ne var?", a: `Toplantı ${PLANS.free.maxMeetingMinutes} dakikaya kadar sürer ve ${PLANS.free.maxParticipants} kişi katılabilir.` },
   { q: "Linki kaybedersem ya da yanlış kişiye giderse?", a: "Panelden “Yenile”ye basın. Eski link hemen çalışmaz olur." },
   { q: "Telefonda çalışır mı?", a: "Evet. Android ve iPhone'da tarayıcıdan açılır. İsterseniz “Uygulamayı yükle” ile ana ekranınıza ekleyebilirsiniz." },
-  { q: "Toplantıyı kaydedebilir miyim?", a: "Evet. Kaydı yalnızca moderatör başlatır ve kayıt sürerken herkes ekranda “KAYIT” yazısını görür." },
+  { q: "Toplantıyı kaydedebilir miyim?", a: "Evet. Kaydı yalnızca moderatör başlatır ve kayıt sürerken herkes ekranda “KAYIT” yazısını görür. Bir kayıt en çok 2 saat sürer ve 24 saat saklanır." },
   { q: "Verilerim nerede tutuluyor?", a: "Avrupa Birliği'nde, Almanya'daki sunucularda. Sesli ve görüntülü konuşmalar saklanmaz. Ayrıntılar Gizlilik ve KVKK sayfasında." },
   { q: "Zoom ya da Meet'ten farkı ne?", a: "Tamamen Türkçe ve çok sade: büyük, yazılı düğmeler, az seçenek. Misafirler hesap açmadan girer, linki WhatsApp'tan tek dokunuşla gönderirsiniz." },
 ];

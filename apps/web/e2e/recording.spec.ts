@@ -44,6 +44,16 @@ test("moderatör kaydı başlatır ve durdurur; kayıt panelde izlenir ve iner; 
   // Hesapsız biri indiremez
   expect((await guest.request.get(href!)).status()).toBe(401);
   await panel.screenshot({ path: "e2e-screens/7-panel-kayitlar.png", fullPage: true });
+
+  // Paylaşım linki hesapsız açılır; yanlış anahtarla açılmaz
+  const wa = await panel.getByTestId("recording-share").first().getAttribute("href");
+  const shareUrl = new URL(decodeURIComponent(wa!).match(/https?:\/\/\S+\/izle\/\S+/)![0]);
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(shareUrl.pathname + shareUrl.search);
+  await expect(visitor.getByTestId("shared-video")).toBeVisible();
+  const sharedFile = await visitor.request.get((await visitor.getByTestId("shared-download").getAttribute("href"))!);
+  expect(sharedFile.status()).toBe(200);
+  expect((await visitor.request.get(`${href}&k=yanlis`)).status()).toBe(401);
 });
 
 test("planlı toplantı: saati gelince biri girdiğinde kayıt kendiliğinden başlar", async ({ browser }) => {

@@ -1,7 +1,7 @@
 import { Logo } from "@/components/Logo";
 import { SiteFooter } from "@/components/SiteFooter";
 
-export const LEGAL_UPDATED = "21 Aralık 2026";
+export const LEGAL_UPDATED = "22 Aralık 2026";
 
 /** Yasal sayfalar için ortak, okunaklı düzen */
 export function LegalPage({ title, draft = true, children }: { title: string; draft?: boolean; children: React.ReactNode }) {

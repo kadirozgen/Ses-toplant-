@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { meetingEndsAt } from "@kobi/shared";
 import { db, schema } from "@/lib/db";
 import { roomIdFromLivekitName, roomService } from "@/lib/livekit";
-import { processScheduled, syncRecordings } from "@/lib/recording";
+import { processScheduled, purgeExpiredRecordings, stopOverlongRecordings, syncRecordings } from "@/lib/recording";
 
 /**
  * Süresi dolan ücretsiz toplantıları kapatır. Sunucuda dakikada bir çağrılır
@@ -16,7 +16,9 @@ export async function POST(req: Request) {
   }
   // Planlı kayıtlar ve kayıt durumları (kayıt servisi yoksa toplantı kapatma yine çalışsın)
   const scheduled = await processScheduled().catch((e) => (console.error("[planlı kayıt]", e), []));
+  await stopOverlongRecordings().catch((e) => console.error("[kayıt süresi]", e));
   await syncRecordings().catch((e) => console.error("[kayıt durumu]", e));
+  await purgeExpiredRecordings().catch((e) => console.error("[kayıt temizliği]", e));
 
   const rs = roomService();
   const rooms = await rs.listRooms();

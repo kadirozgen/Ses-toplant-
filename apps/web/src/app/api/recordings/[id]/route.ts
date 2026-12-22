@@ -4,16 +4,18 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
-import { recordingFile } from "@/lib/recording";
+import { recordingFile, validShareKey } from "@/lib/recording";
 import { getMembership } from "@/lib/workspaces";
 
-/** Kaydı yalnız o alanın üyeleri dinler/indirir. ?indir=1 ile dosya olarak iner. */
+/** Kaydı alanın üyeleri ya da paylaşım linki (?k=) olan izler/indirir. ?indir=1 ile dosya olarak iner. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) return new NextResponse(null, { status: 401 });
+  const shared = validShareKey(id, new URL(req.url).searchParams.get("k"));
+  const session = shared ? null : await auth.api.getSession({ headers: req.headers });
+  if (!shared && !session) return new NextResponse(null, { status: 401 });
   const [rec] = await db.select().from(schema.recording).where(eq(schema.recording.id, id));
-  if (!rec || !(await getMembership(rec.workspaceId, session.user.id))) return new NextResponse(null, { status: 404 });
+  if (!rec) return new NextResponse(null, { status: 404 });
+  if (session && !(await getMembership(rec.workspaceId, session.user.id))) return new NextResponse(null, { status: 404 });
 
   const file = recordingFile(rec.id);
   let size: number;

@@ -11,6 +11,8 @@ import { VerifyEmailBanner } from "@/components/PasswordForms";
 import { ConfirmButton, ScheduleForm } from "@/components/ScheduleForm";
 import { mailUiEnabled } from "@/lib/mail";
 import { formatTr, listRecordings, listUpcoming } from "@/lib/meetings";
+import { shareKey } from "@/lib/recording";
+import { recordingExpiresAt } from "@/lib/recording-rules";
 import { setRoomLobbyAction, createRoomAction, deleteRecordingAction, deleteRoomAction, deleteScheduledAction, scheduleMeetingAction, resetRoomLinkAction, removeMemberAction, resetInviteAction, signOutAction } from "../actions";
 
 async function origin() {
@@ -175,7 +177,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
 
         <section className="card" data-testid="recordings-section">
           <h2 className="text-lg font-semibold">Kayıtlar</h2>
-          <p className="text-slate-600">Toplantıda moderatör &quot;Yönetim → Kaydı başlat&quot; der. Kayıtları yalnız bu alanın üyeleri görür.</p>
+          <p className="text-slate-600">Toplantıda moderatör &quot;Yönetim → Kaydı başlat&quot; der. Bir kayıt en çok 2 saat sürer. Kayıt 24 saat sonra kendiliğinden silinir; saklamak istiyorsanız indirin. Kayıtları bu alanın üyeleri ve paylaşım linkini gönderdiğiniz kişiler görür.</p>
           {recordings.length === 0 ? (
             <p className="mt-4 rounded-xl bg-slate-50 px-4 py-6 text-center text-slate-500">Henüz kayıt yok.</p>
           ) : (
@@ -193,8 +195,15 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
                             : "● Kayıt sürüyor"}
                         {r.startedByName && ` · ${r.startedByName}`}
                       </p>
+                      {r.endedAt && <p className="text-sm text-amber-700">Silinme: {formatTr(recordingExpiresAt(r.endedAt))}</p>}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {r.status === "complete" && (
+                        <>
+                          <WhatsAppButton url={`${base}/izle/${r.id}?k=${shareKey(r.id)}`} message="Toplantı kaydı (24 saat içinde izleyin):" label="Paylaş" testId="recording-share" />
+                          <CopyButton text={`${base}/izle/${r.id}?k=${shareKey(r.id)}`} label="Linki kopyala" />
+                        </>
+                      )}
                       {r.status === "complete" && (
                         <a href={`/api/recordings/${r.id}?indir=1`} className="btn-primary" data-testid="recording-download">İndir</a>
                       )}
