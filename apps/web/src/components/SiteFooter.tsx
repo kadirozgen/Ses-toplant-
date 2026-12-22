@@ -12,7 +12,7 @@ export const LEGAL_LINKS = [
 
 export function SiteFooter({ dark = false }: { dark?: boolean }) {
   return (
-    <footer className={`border-t py-8 text-center text-sm ${dark ? "border-white/5 text-slate-500" : "border-slate-200 text-slate-500"}`} data-testid="site-footer">
+    <footer className={`border-t py-8 text-center text-sm ${dark ? "border-white/5 text-slate-400" : "border-slate-200 text-slate-600"}`} data-testid="site-footer">
       <nav aria-label="Yasal bağlantılar" className="flex flex-wrap justify-center gap-x-5 gap-y-2 px-4">
         {LEGAL_LINKS.map((l) => (
           <Link key={l.href} href={l.href} className={`underline-offset-4 hover:underline ${dark ? "hover:text-slate-300" : "hover:text-slate-800"}`}>

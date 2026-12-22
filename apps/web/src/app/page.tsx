@@ -185,9 +185,9 @@ export default function Home() {
 /** Toplantı ekranının sade bir önizlemesi (gerçek ekran düzeniyle aynı) */
 function MeetingPreview() {
   const people = [
-    { initials: "AY", name: "Ayşe", color: "bg-pink-500", talking: true },
-    { initials: "MK", name: "Mehmet", color: "bg-sky-500" },
-    { initials: "ZD", name: "Zeynep", color: "bg-amber-500" },
+    { initials: "AY", name: "Ayşe", color: "bg-pink-700", talking: true },
+    { initials: "MK", name: "Mehmet", color: "bg-sky-700" },
+    { initials: "ZD", name: "Zeynep", color: "bg-amber-700" },
   ];
   const controls = [
     { icon: Mic, label: "Sesimi kapat" },
