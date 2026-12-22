@@ -11,7 +11,7 @@ const COLORS: Record<string, string> = {
   github: "#24292f",
 };
 
-export function SocialButtons({ providers, next }: { providers: { id: string; label: string }[]; next: string }) {
+export function SocialButtons({ providers, next, mode }: { providers: { id: string; label: string }[]; next: string; mode: "login" | "register" }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   if (!providers.length) return null;
@@ -29,7 +29,7 @@ export function SocialButtons({ providers, next }: { providers: { id: string; la
             setError("");
             const res = await authClient.signIn.social({ provider: p.id, callbackURL: next, errorCallbackURL: "/giris?hata=sosyal" });
             if (res?.error) {
-              setError(`${p.label} ile giriş başlatılamadı.`);
+              setError(`${p.label} ile ${mode === "register" ? "kayıt" : "giriş"} başlatılamadı.`);
               setBusy(null);
             }
           }}
@@ -37,7 +37,7 @@ export function SocialButtons({ providers, next }: { providers: { id: string; la
           <span className="grid h-5 w-5 place-items-center rounded text-[11px] font-bold text-white" style={{ background: COLORS[p.id] ?? "#475569" }} aria-hidden>
             {p.label[0]}
           </span>
-          {busy === p.id ? "Yönlendiriliyor…" : `${p.label} ile devam et`}
+          {busy === p.id ? "Yönlendiriliyor…" : `${p.label} ile ${mode === "register" ? "kaydol" : "giriş yap"}`}
         </button>
       ))}
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}

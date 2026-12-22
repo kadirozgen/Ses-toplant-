@@ -61,7 +61,7 @@ export function AuthForm({ mode, providers = [], canReset = false }: { mode: "lo
       {params.get("dogrulandi") !== null && (
         <p className="rounded-lg bg-brand-50 px-3 py-2 text-brand-700">E-posta adresiniz doğrulandı.</p>
       )}
-      <SocialButtons providers={providers} next={next} />
+      <SocialButtons providers={providers} next={next} mode={mode} />
       {mode === "register" && (
         <div>
           <label className="label" htmlFor="name">Ad soyad</label>
