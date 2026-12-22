@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PLANS, planId } from "@kobi/shared";
+import { PLANS, planId, type PlanId } from "@kobi/shared";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/Logo";
@@ -36,6 +36,24 @@ function Act({ action, label, ask, danger }: { action: () => Promise<void>; labe
     <form action={action}>
       <ConfirmButton className={danger ? "btn-secondary text-red-600" : "btn-secondary"} message={ask}>{label}</ConfirmButton>
     </form>
+  );
+}
+
+/** Alanın paketini değiştiren üç parçalı seçici */
+function PlanSwitch({ id, name, current }: { id: string; name: string; current: PlanId }) {
+  const part = "flex min-h-11 w-full items-center justify-center rounded-lg px-3 py-2 text-center text-sm font-semibold";
+  return (
+    <div role="group" aria-label={`${name} paketi`} className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:w-96">
+      {(["free", "premium", "voice"] as const).map((p) =>
+        p === current ? (
+          <span key={p} aria-current="true" className={`${part} bg-brand-600 text-white`}>{PLANS[p].name}</span>
+        ) : (
+          <form key={p} action={act.setPlanAction.bind(null, id, p)} className="flex">
+            <ConfirmButton className={`${part} text-slate-700 hover:bg-white`} message={`${name} planı "${PLANS[p].name}" olsun mu?`}>{PLANS[p].name}</ConfirmButton>
+          </form>
+        ),
+      )}
+    </div>
   );
 }
 
@@ -120,11 +138,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Card title="Alanlar (kişisel ve şirket)" testId="admin-workspaces" empty={!d.workspaces.length}>
           {d.workspaces.map((w) => (
             <Row key={w.id} title={w.name} detail={`${w.kind === "personal" ? "Kişisel" : "Şirket"} · ${PLANS[planId(w.plan)].name} · ${w.owner}`}>
-              {(["free", "premium", "voice"] as const)
-                .filter((p) => p !== planId(w.plan))
-                .map((p) => (
-                  <Act key={p} action={act.setPlanAction.bind(null, w.id, p)} label={`${PLANS[p].name} yap`} ask={`${w.name} planı "${PLANS[p].name}" olsun mu?`} />
-                ))}
+              <PlanSwitch id={w.id} name={w.name} current={planId(w.plan)} />
               <Act action={act.deleteWorkspaceAction.bind(null, w.id)} label="Sil" ask={`${w.name} alanı, salonları ve kayıtları KALICI olarak silinsin mi?`} danger />
             </Row>
           ))}
