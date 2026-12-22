@@ -3,7 +3,7 @@ import "@livekit/components-styles";
 import { LiveKitRoom } from "@livekit/components-react";
 import { DisconnectReason, VideoPresets, type RoomOptions } from "livekit-client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   JOIN_ERROR_MESSAGES,
   LOBBY_MESSAGE_MAX,
@@ -39,6 +39,8 @@ function readPasses(): string[] {
   }
 }
 
+const inKey = (code: string) => `toplanti:in:${code}`;
+
 export function Meeting({
   code: initialCode,
   title,
@@ -61,11 +63,46 @@ export function Meeting({
   const [joinMuted, setJoinMuted] = useState(false);
   const [error, setError] = useState("");
   const [micError, setMicError] = useState("");
+  // Sayfa yenilenince aynı toplantıya dönülür (yalnız bu sekmede). Mikrofon güvenlik için kapalı başlar.
+  const [rejoined, setRejoined] = useState(false);
+  const unloading = useRef(false);
+  const autoJoinDone = useRef(false);
 
   useEffect(() => {
     if (!defaultName) setName((current) => current || (localStorage.getItem(NAME_KEY) ?? ""));
     setDeviceId(localStorage.getItem(MIC_KEY) ?? "");
   }, [defaultName]);
+
+  useEffect(() => {
+    // Yenileme sırasındaki bağlantı kopması "toplantıdan ayrıldım" sayılmasın
+    const hide = () => (unloading.current = true);
+    const show = () => (unloading.current = false);
+    window.addEventListener("beforeunload", hide);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
+    if (!autoJoinDone.current) {
+      autoJoinDone.current = true;
+      const saved = sessionStorage.getItem(inKey(initialCode));
+      if (saved) {
+        setName(saved);
+        setRejoined(true);
+        join(saved);
+      }
+    }
+    return () => {
+      window.removeEventListener("beforeunload", hide);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", show);
+    };
+    // yalnız sayfa ilk açıldığında
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (unloading.current) return;
+    if (phase.kind === "in") sessionStorage.setItem(inKey(code), name.trim());
+    else if (phase.kind === "left") sessionStorage.removeItem(inKey(code));
+  }, [phase, code, name]);
 
   const roomOptions = useMemo<RoomOptions>(
     () => ({
@@ -115,16 +152,16 @@ export function Meeting({
     };
   }, [phase]);
 
-  async function join() {
+  async function join(as = name) {
     setError("");
     setMicError("");
     setPhase({ kind: "joining" });
-    localStorage.setItem(NAME_KEY, name.trim());
-    localStorage.setItem(MIC_KEY, deviceId);
+    localStorage.setItem(NAME_KEY, as.trim());
+    if (deviceId) localStorage.setItem(MIC_KEY, deviceId);
     const res = await fetch(`/api/rooms/${code}/join`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), reference: askReference ? reference.trim() || undefined : undefined, passes: readPasses() }),
+      body: JSON.stringify({ name: as.trim(), reference: askReference ? reference.trim() || undefined : undefined, passes: readPasses() }),
     }).catch(() => null);
     if (!res) {
       setError("Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.");
@@ -149,11 +186,15 @@ export function Meeting({
         serverUrl={j.serverUrl}
         token={j.token}
         connect
-        audio={!joinMuted && !j.muteOnEntry}
+        audio={!rejoined && !joinMuted && !j.muteOnEntry}
         video={false}
         options={roomOptions}
         onMediaDeviceFailure={() => setMicError("Mikrofona erişilemedi. Tarayıcı izinlerini kontrol edin; yine de dinleyebilirsiniz.")}
-        onDisconnected={(reason) => setPhase((p) => (p.kind === "in" ? { kind: "left", reason } : p))}
+        onDisconnected={(reason) => {
+          if (unloading.current) return;
+          setRejoined(false);
+          setPhase((p) => (p.kind === "in" ? { kind: "left", reason } : p));
+        }}
         className="h-dvh"
         data-lk-theme="default"
       >
