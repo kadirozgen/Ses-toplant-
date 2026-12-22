@@ -133,7 +133,7 @@ export async function findRoomByCode(code: string) {
   return row ? { ...row, viaHostLink: row.hostCode === code } : null;
 }
 
-/** Bekleme odasından kabul edilen misafir için (misafir linkiyle gelmiştir) */
+/** Bekleme salonundan kabul edilen misafir için (misafir linkiyle gelmiştir) */
 export async function findRoomById(id: string) {
   const [row] = await db
     .select(roomFields)

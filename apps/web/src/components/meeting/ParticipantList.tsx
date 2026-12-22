@@ -84,11 +84,21 @@ function Row({ participant, canModerate }: { participant: Participant; canModera
           {meta.role === "host" ? (
             <span className="inline-flex items-center gap-1 text-brand-400"><Shield size={11} /> Moderatör</span>
           ) : (
-            <span>Misafir{settings.audioLock && meta.speak ? " · söz verildi" : ""}</span>
+            <span>{settings.voiceOnly ? (meta.speak ? "Konuşmacı" : "Dinleyici") : `Misafir${settings.audioLock && meta.speak ? " · söz verildi" : ""}`}</span>
           )}
           {sharing && <span className="inline-flex items-center gap-1"><MonitorUp size={11} /> paylaşıyor</span>}
         </p>
       </div>
+      {canModerate && !participant.isLocal && meta.role === "guest" && settings.voiceOnly && (hand || meta.speak) && (
+        <button
+          type="button"
+          className={`shrink-0 rounded-lg px-2.5 py-2 text-sm font-semibold text-white ${meta.speak ? "bg-surface-3 hover:bg-white/10" : "bg-brand-600 hover:bg-brand-500"}`}
+          data-testid={meta.speak ? "quick-revoke" : "quick-speak"}
+          onClick={() => run({ action: meta.speak ? "revoke_speak" : "allow_speak", identity: participant.identity }, meta.speak ? "Söz geri alındı" : `${name} konuşabilir`)}
+        >
+          {meta.speak ? "Sözü al" : "Söz ver"}
+        </button>
+      )}
       <ConnectionQualityIndicator participant={participant} className="h-4 w-4 opacity-70" />
       {micMuted && <MicOff size={16} className="text-red-400" data-testid="muted" aria-label="Sessizde" />}
       {canModerate && !participant.isLocal && (
@@ -100,10 +110,10 @@ function Row({ participant, canModerate }: { participant: Participant; canModera
           {(close) => (
             <>
               {!micMuted && <MenuItem testId="act-mute" onClick={() => { close(); run({ action: "mute", identity: participant.identity }, `${name} sessize alındı`); }}>Sesini kapat</MenuItem>}
-              {settings.audioLock && meta.role === "guest" && !meta.speak && (
+              {(settings.voiceOnly || settings.audioLock) && meta.role === "guest" && !meta.speak && (
                 <MenuItem testId="act-allow-speak" onClick={() => { close(); run({ action: "allow_speak", identity: participant.identity }, `${name} konuşabilir`); }}>Söz ver</MenuItem>
               )}
-              {settings.audioLock && meta.role === "guest" && meta.speak && (
+              {(settings.voiceOnly || settings.audioLock) && meta.role === "guest" && meta.speak && (
                 <MenuItem onClick={() => { close(); run({ action: "revoke_speak", identity: participant.identity }, "Söz geri alındı"); }}>Sözü geri al</MenuItem>
               )}
               {hand && <MenuItem onClick={() => { close(); run({ action: "lower_hand", identity: participant.identity }, "El indirildi"); }}>Elini indir</MenuItem>}

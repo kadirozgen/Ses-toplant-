@@ -37,3 +37,11 @@ describe("plan sınırları", () => {
     expect(canAddMember("premium", 300)).toBe(true);
   });
 });
+
+describe("sesli sohbet paketi", () => {
+  it("100 kişi ve 5 saat", () => {
+    expect(checkJoin({ plan: "voice", currentParticipants: 99, roomStartedAtMs: 0, nowMs: 1 }).ok).toBe(true);
+    expect(checkJoin({ plan: "voice", currentParticipants: 100, roomStartedAtMs: 0, nowMs: 1 }).ok).toBe(false);
+    expect(meetingEndsAt("voice", 0)).toBe(300 * MIN);
+  });
+});

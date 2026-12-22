@@ -4,6 +4,7 @@ import { useLocalParticipant, useLocalParticipantPermissions, useParticipantAttr
 import { Hand, Lock, LogOut, MessageSquare, Mic, MicOff, MonitorUp, MonitorX, Users, Video, VideoOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "./Toasts";
+import { useRoomSettings } from "./ModerationContext";
 import { canShareScreen, isTypingTarget } from "./util";
 
 export function ControlBar({
@@ -18,6 +19,7 @@ export function ControlBar({
   someoneElseSharing: boolean;
 }) {
   const room = useRoomContext();
+  const { voiceOnly } = useRoomSettings();
   const { localParticipant, isMicrophoneEnabled, isScreenShareEnabled, isCameraEnabled } = useLocalParticipant();
   const perms = useLocalParticipantPermissions();
   const { attributes } = useParticipantAttributes({ participant: localParticipant });
@@ -54,9 +56,9 @@ export function ControlBar({
   );
 
   const toggleMic = useCallback(() => {
-    if (!canMic) return toast({ text: "Moderatör söz verince konuşabilirsiniz. Söz iste düğmesine basın.", tone: "warn" });
+    if (!canMic) return toast({ text: voiceOnly ? "Bu salonda yalnız moderatörler konuşur. Konuşmak isterseniz Söz iste düğmesine basın." : "Moderatör söz verince konuşabilirsiniz. Söz iste düğmesine basın.", tone: "warn" });
     run("mic", () => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled));
-  }, [canMic, isMicrophoneEnabled, localParticipant, run, toast]);
+  }, [canMic, isMicrophoneEnabled, localParticipant, run, toast, voiceOnly]);
   const toggleHand = useCallback(() => run("hand", () => localParticipant.setAttributes({ hand: handUp ? "" : "1" })), [handUp, localParticipant, run]);
 
   // Klavye kısayolları: M mikrofon, H el kaldır
@@ -70,12 +72,12 @@ export function ControlBar({
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleMic, toggleHand]);
 
-  const btn = "relative flex h-16 min-w-[3.6rem] flex-col items-center justify-center gap-1 rounded-2xl px-1.5 text-[11px] sm:px-2 sm:text-xs font-semibold leading-tight transition disabled:opacity-40 sm:min-w-[5.5rem] sm:text-sm";
+  const btn = "relative flex h-16 min-w-0 flex-1 basis-0 sm:flex-none sm:basis-auto text-center flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[10px] min-[360px]:text-[11px] sm:px-2 sm:text-xs font-semibold leading-tight transition disabled:opacity-40 sm:min-w-[5.5rem] sm:text-sm";
   const neutral = "bg-surface-3 text-slate-100 hover:bg-white/10";
 
   return (
-    <div className="safe-bottom pointer-events-none flex justify-center px-3 pt-2">
-      <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-white/5 bg-surface-2/90 p-1.5 shadow-2xl backdrop-blur sm:gap-2 sm:p-2">
+    <div className="safe-bottom pointer-events-none flex justify-center px-2 pt-2 sm:px-3">
+      <div className="pointer-events-auto flex w-full max-w-md items-center gap-1 sm:w-auto sm:max-w-none rounded-2xl border border-white/5 bg-surface-2/90 p-1.5 shadow-2xl backdrop-blur sm:gap-2 sm:p-2">
         <button
           className={`${btn} ${!canMic ? "bg-surface-3 text-slate-400" : isMicrophoneEnabled ? neutral : "bg-red-500/90 text-white hover:bg-red-500"}`}
           disabled={busy === "mic"}
@@ -85,7 +87,7 @@ export function ControlBar({
           data-testid="mic-toggle"
         >
           {!canMic ? <Lock size={22} /> : isMicrophoneEnabled ? <Mic size={22} /> : <MicOff size={22} />}
-          <span>{!canMic ? "Söz bekleyin" : isMicrophoneEnabled ? "Sesimi kapat" : "Sesimi aç"}</span>
+          <span>{!canMic ? (voiceOnly ? "Dinliyorsunuz" : "Söz bekleyin") : isMicrophoneEnabled ? "Sesimi kapat" : "Sesimi aç"}</span>
         </button>
 
         {canCamera && (
@@ -136,12 +138,12 @@ export function ControlBar({
         <button
           className={`${btn} ${panel === "chat" ? "bg-white/10 text-white" : neutral}`}
           onClick={() => onTogglePanel("chat")}
-          title="Sohbet"
+          title={voiceOnly ? "Soru yaz" : "Sohbet"}
           aria-pressed={panel === "chat"}
           data-testid="chat-toggle"
         >
           <MessageSquare size={22} />
-          <span>Sohbet</span>
+          <span>{voiceOnly ? "Soru yaz" : "Sohbet"}</span>
           {unread > 0 && (
             <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white" data-testid="unread">
               {unread}

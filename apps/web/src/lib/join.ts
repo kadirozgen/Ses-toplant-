@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { checkJoin, parseRoomSettings, planLimits, type JoinErrorResponse, type JoinResponse, type ParticipantRole } from "@kobi/shared";
+import { isAdminId } from "./admin";
 import { createJoinToken, livekitPublicUrl, livekitRoomName, roomService } from "./livekit";
 import { createLobbyRequest, hasValidPass } from "./lobby";
 import { findRoomByCode, getMembership, type FoundRoom } from "./workspaces";
@@ -9,10 +10,10 @@ export type JoinResult = { ok: true; data: JoinResponse } | { ok: false; status:
 
 export async function joinRoom(opts: {
   code?: string;
-  /** Bekleme odasından kabul edilen misafir için oda doğrudan verilir */
+  /** Bekleme salonundan kabul edilen misafir için oda doğrudan verilir */
   found?: FoundRoom | null;
   displayName?: string;
-  /** Bekleme odasında moderatöre gösterilen referans kişi */
+  /** Bekleme salonunda moderatöre gösterilen referans kişi */
   reference?: string;
   user?: { id: string; name: string } | null;
   /** Daha önce kabul edilmiş misafirin geçişleri */
@@ -28,7 +29,10 @@ export async function joinRoom(opts: {
   let role: ParticipantRole = "guest";
   let identity = `g_${randomBytes(6).toString("hex")}`;
   const member = opts.user ? await getMembership(found.workspaceId, opts.user.id) : null;
-  if (member && opts.user) {
+  const voiceOnly = found.plan === "voice";
+  // Sesli sohbette site yöneticisi her salonda konuşabilir
+  const siteAdmin = voiceOnly && !!opts.user && (await isAdminId(opts.user.id));
+  if ((member || siteAdmin) && opts.user) {
     role = "host";
     // Aynı kişi ikinci sekmeden girerse eski bağlantı düşer; kimlik sabit kalır
     identity = `u_${opts.user.id}`;
@@ -60,12 +64,12 @@ export async function joinRoom(opts: {
     return { ok: false, status: 403, data: { code: decision.reason, error: decision.reason } };
   }
 
-  const settings = parseRoomSettings(existing?.metadata);
+  const settings = { ...parseRoomSettings(existing?.metadata), voiceOnly };
   if (existing && settings.locked && role === "guest") {
     return { ok: false, status: 403, data: { code: "locked", error: "locked" } };
   }
 
-  // Bekleme odası: dış misafir moderatör kabul edene kadar bekler; bir kez kabul edilen tekrar beklemez
+  // Bekleme salonu: dış misafir moderatör kabul edene kadar bekler; bir kez kabul edilen tekrar beklemez
   if (role === "guest" && found.lobby && !opts.admitted && !(await hasValidPass(found.id, opts.passes))) {
     const req = await createLobbyRequest(found.id, name, opts.reference);
     return { ok: false, status: 202, data: { code: "lobby", error: "lobby", requestId: req.id, secret: req.secret } };
@@ -77,6 +81,7 @@ export async function joinRoom(opts: {
       maxParticipants: planLimits(found.plan).maxParticipants,
       emptyTimeout: 5 * 60,
       departureTimeout: 30,
+      metadata: JSON.stringify(settings),
     });
   }
 
@@ -91,7 +96,8 @@ export async function joinRoom(opts: {
       role,
       plan: found.plan,
       endsAt: decision.endsAt,
-      muteOnEntry: role === "guest" && settings.muteOnEntry,
+      // Sesli sohbette dinleyici mikrofon yayınlayamaz
+      muteOnEntry: role === "guest" && (settings.muteOnEntry || voiceOnly),
     },
   };
 }

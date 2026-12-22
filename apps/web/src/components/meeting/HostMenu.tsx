@@ -39,7 +39,7 @@ export function HostMenu() {
       }
     >
       {(close) => (
-        <div className="w-80 text-base">
+        <div className="w-full text-base sm:w-80">
           {recording ? (
             <MenuItem testId="record-stop" onClick={async () => { close(); const e = await recAction("stop"); toast(e ? { text: e, tone: "warn" } : { text: "Kayıt durduruluyor. Panelde Kayıtlar bölümünde olacak." }); }}>
               <Square size={16} className="text-red-400" /> Kaydı durdur
@@ -51,7 +51,7 @@ export function HostMenu() {
           )}
           <MenuSeparator />
           <MenuItem testId="mute-all" onClick={() => { close(); run({ action: "mute_all" }, "Herkesin sesi kapatıldı"); }}>Herkesin sesini kapat</MenuItem>
-          <MenuItem testId="camera-off-all" onClick={() => { close(); run({ action: "camera_off_all" }, "Herkesin kamerası kapatıldı"); }}>Herkesin kamerasını kapat</MenuItem>
+          {!settings.voiceOnly && <MenuItem testId="camera-off-all" onClick={() => { close(); run({ action: "camera_off_all" }, "Herkesin kamerası kapatıldı"); }}>Herkesin kamerasını kapat</MenuItem>}
           <MenuItem onClick={() => { close(); run({ action: "lower_all_hands" }, "Tüm eller indirildi"); }}>Tüm elleri indir</MenuItem>
           <MenuSeparator />
           {lobby && (
@@ -72,7 +72,7 @@ export function HostMenu() {
               </span>
             </label>
           )}
-          {TOGGLES.map((t) => {
+          {TOGGLES.filter((t) => !settings.voiceOnly || t.key === "locked" || t.key === "guestChat").map((t) => {
             const value = settings[t.key];
             return (
               <label key={t.key} className="flex cursor-pointer items-start gap-3 px-3.5 py-2 hover:bg-white/5">

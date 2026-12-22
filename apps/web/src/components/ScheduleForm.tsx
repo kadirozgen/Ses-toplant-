@@ -5,9 +5,12 @@ import type { ScheduleState } from "@/app/panel/actions";
 export function ScheduleForm({
   action,
   rooms,
+  autoRecordDefault = true,
 }: {
   action: (prev: ScheduleState, form: FormData) => Promise<ScheduleState>;
   rooms: { id: string; name: string }[];
+  /** Sesli sohbette kayıt kapalı başlar */
+  autoRecordDefault?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -38,7 +41,7 @@ export function ScheduleForm({
         <input type="hidden" name="roomId" value={rooms[0]?.id} />
       )}
       <label className="flex cursor-pointer items-center gap-3 self-end rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200">
-        <input type="checkbox" name="autoRecord" defaultChecked className="h-5 w-5 accent-[#0b8668]" />
+        <input type="checkbox" name="autoRecord" defaultChecked={autoRecordDefault} className="h-5 w-5 accent-[#0b8668]" />
         <span className="text-base">Kayıt kendiliğinden başlasın</span>
       </label>
       {state.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700 sm:col-span-2" role="alert">{state.error}</p>}

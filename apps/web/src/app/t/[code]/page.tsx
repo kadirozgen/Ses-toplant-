@@ -10,7 +10,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ code: 
   const room = await findRoomByCode(code);
   if (!room) notFound();
   const session = await getSession();
-  // Bekleme odasından geçecek misafire "referans kişi" alanı gösterilir
+  // Bekleme salonundan geçecek misafire "referans kişi" alanı gösterilir
   const waitsInLobby = room.lobby && !(await canModerate(room, session?.user.id));
   return (
     <Meeting

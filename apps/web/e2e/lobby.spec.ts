@@ -8,7 +8,7 @@ async function knock(page: import("@playwright/test").Page, path: string, name: 
   await expect(page.getByTestId("lobby-waiting")).toBeVisible();
 }
 
-test("bekleme odası: misafir bekler, moderatör kabul eder ya da reddeder; kabul edilen bir daha beklemez", async ({ browser }) => {
+test("bekleme salonu: misafir bekler, moderatör kabul eder ya da reddeder; kabul edilen bir daha beklemez", async ({ browser }) => {
   const host = await newUserWithWorkspace(browser, "Kapi Sahibi", "Kapı A.Ş.", { lobby: true });
   await joinMeeting(host.page, host.roomPath);
 
@@ -37,7 +37,7 @@ test("bekleme odası: misafir bekler, moderatör kabul eder ya da reddeder; kabu
   await host.page.locator('[data-testid="lobby-request"][data-name="İstenmeyen Kişi"]').getByTestId("lobby-deny").click();
   await expect(bad.getByText("Moderatör giriş isteğinizi kabul etmedi.")).toBeVisible();
 
-  // Bekleme odası kapatılınca bekleyen içeri alınır
+  // Bekleme salonu kapatılınca bekleyen içeri alınır
   const cCtx = await browser.newContext();
   const late = await cCtx.newPage();
   await knock(late, host.roomPath, "Geç Gelen");
@@ -45,12 +45,12 @@ test("bekleme odası: misafir bekler, moderatör kabul eder ya da reddeder; kabu
   await expect(late.getByTestId("room-title")).toBeVisible();
   await expect(host.page.getByTestId("participant-count")).toHaveText("3 kişi");
 
-  // Misafir bekleme odasını yönetemez
+  // Misafir bekleme salonunı yönetemez
   const r = await late.request.post("/api/lobby", { data: { action: "set", lobby: false } });
   expect(r.status()).toBe(401);
 });
 
-test("bekleme odası: misafir referans yazar, moderatör soru sorar, misafir yanıtlar", async ({ browser }) => {
+test("bekleme salonu: misafir referans yazar, moderatör soru sorar, misafir yanıtlar", async ({ browser }) => {
   const host = await newUserWithWorkspace(browser, "Soru Soran", "Soru A.Ş.", { lobby: true });
   await joinMeeting(host.page, host.roomPath);
 

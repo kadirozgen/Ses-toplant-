@@ -32,3 +32,13 @@ describe("moderasyon izinleri", () => {
     expect(parseParticipantMeta('{"role":"host"}').role).toBe("host");
   });
 });
+
+describe("sesli sohbet", () => {
+  const s = { ...DEFAULT_ROOM_SETTINGS, voiceOnly: true };
+  it("yalnız moderatör konuşur; kamera ve ekran yok", () => {
+    expect(permissionsFor({ role: "host" }, s).sources).toEqual(["microphone"]);
+    expect(permissionsFor({ role: "guest", speak: true }, s).sources).toEqual(["microphone"]);
+    expect(permissionsFor({ role: "guest" }, s).canPublish).toBe(false);
+    expect(permissionsFor({ role: "guest" }, s).canPublishData).toBe(true);
+  });
+});

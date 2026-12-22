@@ -12,7 +12,7 @@ async function moderatorRoom(req: Request) {
   return roomId;
 }
 
-/** Moderatör: bekleyenler ve bekleme odası açık mı */
+/** Moderatör: bekleyenler ve bekleme salonu açık mı */
 export async function GET(req: Request) {
   const roomId = await moderatorRoom(req);
   if (!roomId) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
@@ -26,7 +26,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("ask"), id: z.string().min(1).max(64), text: z.string().min(1).max(500) }),
 ]);
 
-/** Moderatör: kabul et / reddet / herkesi kabul et ("all") / bekleme odasını aç-kapat */
+/** Moderatör: kabul et / reddet / herkesi kabul et ("all") / bekleme salonunı aç-kapat */
 export async function POST(req: Request) {
   const roomId = await moderatorRoom(req);
   if (!roomId) return NextResponse.json({ error: "Bu işlem için moderatör olmalısınız." }, { status: 401 });
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const b = parsed.data;
   if (b.action === "set") {
     await db.update(schema.room).set({ lobby: b.lobby }).where(eq(schema.room.id, roomId));
-    // Bekleme odası kapatılırsa bekleyenler içeri alınır
+    // Bekleme salonu kapatılırsa bekleyenler içeri alınır
     if (!b.lobby) await decide(roomId, "all", "admit");
     return NextResponse.json({ ok: true });
   }

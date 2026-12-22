@@ -7,7 +7,7 @@ const ITEMS = [
   { name: "__Secure-better-auth.session_token", kind: "Çerez (zorunlu)", why: "Giriş yaptığınızı hatırlar. Olmazsa her sayfada yeniden giriş gerekir.", time: "7 gün ya da çıkış yapana kadar" },
   { name: "toplanti:name", kind: "Tarayıcı belleği", why: "Toplantıya girerken yazdığınız ad bir dahaki sefere hazır gelsin.", time: "Siz silene kadar" },
   { name: "toplanti:mic", kind: "Tarayıcı belleği", why: "Seçtiğiniz mikrofon hatırlansın.", time: "Siz silene kadar" },
-  { name: "toplanti:passes", kind: "Tarayıcı belleği", why: "Moderatör sizi bir kez içeri aldıysa bekleme odasında tekrar beklemeyin.", time: "Siz silene kadar" },
+  { name: "toplanti:passes", kind: "Tarayıcı belleği", why: "Moderatör sizi bir kez içeri aldıysa bekleme salonunda tekrar beklemeyin.", time: "Siz silene kadar" },
   { name: "toplanti:install-dismissed", kind: "Tarayıcı belleği", why: "\"Uygulamayı yükle\" uyarısını kapattıysanız 7 gün tekrar göstermemek için.", time: "7 gün" },
   { name: "toplanti:cookie-consent", kind: "Tarayıcı belleği", why: "Çerez izni kutusunda verdiğiniz cevabı hatırlar.", time: "Siz silene kadar" },
 ];

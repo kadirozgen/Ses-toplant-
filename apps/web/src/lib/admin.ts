@@ -1,6 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import { and, count, desc, eq, ilike, inArray, or } from "drizzle-orm";
+import type { PlanId } from "@kobi/shared";
 import { getSession } from "./auth";
 import { db, schema } from "./db";
 import { docFile } from "./documents";
@@ -16,9 +17,38 @@ export function isAdmin(u: { email: string; emailVerified: boolean } | null | un
   return list.includes(u.email.toLowerCase());
 }
 
-export async function getAdmin() {
+export async function isAdminId(userId: string) {
+  const [u] = await db.select({ email: user.email, emailVerified: user.emailVerified }).from(user).where(eq(user.id, userId));
+  return isAdmin(u);
+}
+
+export type Staff = { id: string; role: "admin" | "moderator" };
+
+/** Yönetici paneline girebilen kişi: site sahibi (admin) ya da onun atadığı site moderatörü */
+export async function staffOf(u: { id: string; email: string; emailVerified: boolean }): Promise<Staff | null> {
+  if (isAdmin(u)) return { id: u.id, role: "admin" };
+  if (!u.emailVerified) return null;
+  const [row] = await db.select({ mod: user.siteModerator, blocked: user.blocked }).from(user).where(eq(user.id, u.id));
+  return row?.mod && !row.blocked ? { id: u.id, role: "moderator" } : null;
+}
+
+export async function getStaff() {
   const s = await getSession();
-  return s && isAdmin(s.user) ? s.user : null;
+  return s ? staffOf(s.user) : null;
+}
+
+/** Yönetici ve site moderatörü hesapları engellenemez; yönetici moderatörlüğü önce kaldırır */
+export async function isStaffAccount(userId: string) {
+  const [u] = await db.select({ email: user.email, emailVerified: user.emailVerified, mod: user.siteModerator }).from(user).where(eq(user.id, userId));
+  return !!u && (u.mod || isAdmin(u));
+}
+
+export async function setSiteModerator(userId: string, siteModerator: boolean) {
+  // Adresi doğrulanmamış ya da engelli hesap moderatör yapılamaz
+  await db
+    .update(user)
+    .set({ siteModerator })
+    .where(siteModerator ? and(eq(user.id, userId), eq(user.emailVerified, true), eq(user.blocked, false)) : eq(user.id, userId));
 }
 
 export const LIST_LIMIT = 100;
@@ -31,7 +61,7 @@ export async function overview(search: string) {
     db.select({ n: count() }).from(room),
     db.select({ n: count() }).from(recording),
     db
-      .select({ id: user.id, name: user.name, email: user.email, verified: user.emailVerified, blocked: user.blocked, createdAt: user.createdAt })
+      .select({ id: user.id, name: user.name, email: user.email, verified: user.emailVerified, blocked: user.blocked, moderator: user.siteModerator, createdAt: user.createdAt })
       .from(user)
       .where(search ? or(ilike(user.name, like), ilike(user.email, like)) : undefined)
       .orderBy(desc(user.createdAt))
@@ -59,9 +89,10 @@ export async function overview(search: string) {
       .limit(LIST_LIMIT),
     liveMeetings(),
   ]);
+  const rowsWithRole = userRows.map((u) => ({ ...u, admin: isAdmin({ email: u.email, emailVerified: u.verified }) }));
   return {
     totals: { users: users.n, workspaces: workspaces.n, rooms: rooms.n, recordings: recordings.n },
-    users: userRows,
+    users: rowsWithRole,
     workspaces: workspaceRows,
     rooms: roomRows,
     recordings: recordingRows,
@@ -136,7 +167,7 @@ export async function deleteRoom(id: string) {
   await db.delete(room).where(eq(room.id, id));
 }
 
-export async function setPlan(workspaceId: string, plan: "free" | "premium") {
+export async function setPlan(workspaceId: string, plan: PlanId) {
   await db.update(workspace).set({ plan }).where(eq(workspace.id, workspaceId));
 }
 

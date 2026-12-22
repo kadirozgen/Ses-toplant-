@@ -38,7 +38,8 @@ export function Menu({
       {open && (
         <div
           role="menu"
-          className={`absolute z-50 min-w-56 overflow-hidden rounded-xl border border-line bg-surface-2 py-1.5 text-base shadow-2xl ${
+          // Telefonda alttan açılan tam genişlikte liste: hiçbir yöne taşmaz, uzunsa kaydırılır
+          className={`absolute z-50 min-w-56 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain max-sm:fixed max-sm:inset-x-2 max-sm:bottom-2 max-sm:top-auto max-sm:m-0 max-sm:max-h-[80dvh] rounded-xl border border-line bg-surface-2 py-1.5 text-base shadow-2xl ${
             align === "right" ? "right-0" : "left-0"
           } ${up ? "bottom-full mb-2" : "top-full mt-1"}`}
         >

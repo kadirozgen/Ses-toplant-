@@ -14,8 +14,8 @@ export async function mailLink(page: Page, to: string, subject: string) {
   return link;
 }
 
-export async function register(page: Page, name: string, next?: string) {
-  const email = `${name.toLowerCase().replace(/[^a-z]/g, "")}.${uid()}@example.com`;
+export async function register(page: Page, name: string, next?: string, fixedEmail?: string) {
+  const email = fixedEmail ?? `${name.toLowerCase().replace(/[^a-z]/g, "")}.${uid()}@example.com`;
   await page.goto(next ? `/giris?next=${encodeURIComponent(next)}` : "/giris");
   await page.getByLabel("E-posta").fill(email);
   await page.getByLabel("Şifre").fill("guvenli-sifre-123");
@@ -44,18 +44,18 @@ export async function register(page: Page, name: string, next?: string) {
 export async function newUserWithWorkspace(browser: Browser, name = "Kadir Test", company = "Test A.Ş.", opts: { lobby?: boolean } = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await register(page, name);
+  const email = await register(page, name);
   await expect(page.getByRole("heading", { name: "Nasıl kullanacaksın?" })).toBeVisible();
   await page.getByLabel("Şirket adı").fill(company);
   await page.getByRole("button", { name: "Şirketi oluştur" }).click();
   await expect(page.getByRole("heading", { name: company })).toBeVisible();
-  // Testlerin çoğunda misafir doğrudan girsin; bekleme odası ayrı testte
+  // Testlerin çoğunda misafir doğrudan girsin; bekleme salonu ayrı testte
   if (!opts.lobby) {
     await page.getByTestId("lobby-toggle").first().click();
     await expect(page.getByText("Kapalı. Misafirler linkle doğrudan girer.").first()).toBeVisible();
   }
   const roomUrl = (await page.getByTestId("room-url").first().textContent())!.trim();
-  return { ctx, page, roomUrl, roomPath: new URL(roomUrl).pathname };
+  return { ctx, page, email, roomUrl, roomPath: new URL(roomUrl).pathname };
 }
 
 export async function joinMeeting(page: Page, path: string, name?: string) {

@@ -12,6 +12,8 @@ export interface RoomSettings {
   muteOnEntry: boolean;
   /** Misafirler kamera açabilir mi (moderatör her zaman kapatabilir) */
   guestCamera: boolean;
+  /** Sesli Sohbet paketi: yalnız moderatörler konuşur; kamera ve ekran paylaşımı yok. Plandan gelir, toplantıda değiştirilemez. */
+  voiceOnly: boolean;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -21,6 +23,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   guestChat: true,
   muteOnEntry: false,
   guestCamera: true,
+  voiceOnly: false,
 };
 
 export function parseRoomSettings(metadata: string | undefined | null): RoomSettings {
@@ -53,9 +56,14 @@ export type PublishSource = "microphone" | "camera" | "screen_share" | "screen_s
 export function permissionsFor(meta: ParticipantMeta, settings: RoomSettings) {
   const host = meta.role === "host";
   const sources: PublishSource[] = [];
-  if (host || !settings.audioLock || meta.speak) sources.push("microphone");
-  if (host || settings.guestCamera) sources.push("camera");
-  if (host || settings.guestScreenShare) sources.push("screen_share", "screen_share_audio");
+  if (settings.voiceOnly) {
+    // speak: moderatörün geçici olarak söz verdiği dinleyici
+    if (host || meta.speak) sources.push("microphone");
+  } else {
+    if (host || !settings.audioLock || meta.speak) sources.push("microphone");
+    if (host || settings.guestCamera) sources.push("camera");
+    if (host || settings.guestScreenShare) sources.push("screen_share", "screen_share_audio");
+  }
   return {
     canSubscribe: true,
     canPublish: sources.length > 0,

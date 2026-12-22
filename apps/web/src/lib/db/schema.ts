@@ -9,6 +9,8 @@ export const user = pgTable("user", {
   image: text("image"),
   /** Site yöneticisinin engellediği hesap: giriş yapamaz, salonları kapalıdır */
   blocked: boolean("blocked").notNull().default(false),
+  /** Yöneticinin atadığı site moderatörü (toplantı moderatöründen ayrıdır) */
+  siteModerator: boolean("site_moderator").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -82,7 +84,7 @@ export const room = pgTable(
     code: text("code").notNull(),
     /** Moderatör linkinin kodu: bu linkle gelen hesapsız kişi de moderatör olur */
     hostCode: text("host_code"),
-    /** Bekleme odası: misafirler moderatör kabul edene kadar kapıda bekler */
+    /** Bekleme salonu: misafirler moderatör kabul edene kadar kapıda bekler */
     lobby: boolean("lobby").notNull().default(true),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -130,7 +132,7 @@ export const recording = pgTable(
   (t) => [uniqueIndex("recording_egress_idx").on(t.egressId), index("recording_ws_idx").on(t.workspaceId)],
 );
 
-/** Bekleme odasındaki giriş isteği */
+/** Bekleme salonundaki giriş isteği */
 export const lobbyRequest = pgTable(
   "lobby_request",
   {

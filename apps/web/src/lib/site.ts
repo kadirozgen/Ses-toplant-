@@ -6,7 +6,7 @@ export const SITE_URL = (process.env.BETTER_AUTH_URL || `https://${COMPANY.domai
 export const SITE_NAME = "Online Sohbet Toplantı";
 export const SITE_TAGLINE = "Kolay sesli ve görüntülü toplantı";
 export const SITE_DESCRIPTION =
-  "KOBİ'ler için Türkçe, sade online toplantı. Linki WhatsApp'tan gönderin, misafirler uygulama indirmeden tek tıkla girsin. Sesli ve görüntülü görüşme, ekran paylaşımı, bekleme odası, toplantı kaydı. Ücretsiz başlayın.";
+  "KOBİ'ler için Türkçe, sade online toplantı. Linki WhatsApp'tan gönderin, misafirler uygulama indirmeden tek tıkla girsin. Sesli ve görüntülü görüşme, ekran paylaşımı, bekleme salonu, toplantı kaydı. Ücretsiz başlayın.";
 export const SITE_KEYWORDS = [
   "online sohbet toplantı",
   "online toplantı",

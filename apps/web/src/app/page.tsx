@@ -36,7 +36,7 @@ const faq = [
 const trust = [
   { icon: Download, text: "İndirme gerekmez" },
   { icon: MessageCircle, text: "WhatsApp ile davet" },
-  { icon: ShieldCheck, text: "Bekleme odası ve moderatör onayı" },
+  { icon: ShieldCheck, text: "Bekleme salonu ve moderatör onayı" },
   { icon: Globe2, text: "Veriler AB'de, KVKK'ya uygun" },
 ];
 
@@ -127,23 +127,25 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="fiyat" className="mx-auto max-w-4xl px-5 py-20">
+      <section id="fiyat" className="mx-auto max-w-6xl px-5 py-20">
         <h2 className="text-center text-3xl font-bold text-white">Fiyatlar</h2>
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          {(["free", "premium"] as const).map((id) => {
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {(["free", "premium", "voice"] as const).map((id) => {
             const p = PLANS[id];
             const premium = id === "premium";
+            const voice = id === "voice";
             return (
               <div key={id} className={`rounded-3xl p-8 ring-1 ${premium ? "bg-brand-600/10 ring-brand-500/50" : "bg-surface-1 ring-white/5"}`}>
                 <h3 className="text-xl font-semibold text-white">{p.name}</h3>
-                <p className="mt-2 text-4xl font-bold text-white">{premium ? "Yakında" : "0 ₺"}</p>
+                <p className="mt-2 text-4xl font-bold text-white">{p.monthlyPriceTry} ₺{(premium || voice) && <span className="text-lg font-normal text-slate-400"> / ay, KDV dahil</span>}</p>
+                {(premium || voice) && <p className="mt-1 text-base font-semibold text-brand-400">Çok yakında</p>}
                 <ul className="mt-6 space-y-3 text-lg text-slate-300">
-                  <li>✓ {p.maxMeetingMinutes ? `${p.maxMeetingMinutes} dakikaya kadar toplantı` : "Süre sınırı yok"}</li>
+                  <li>✓ {voice ? "5 saate kadar toplantı" : p.maxMeetingMinutes ? `${p.maxMeetingMinutes} dakikaya kadar toplantı` : "Süre sınırı yok"}</li>
                   <li>✓ Toplantıda {p.maxParticipants} kişiye kadar</li>
                   <li>✓ {p.maxMembers ? `${p.maxMembers} ekip üyesi` : "Sınırsız ekip üyesi"}</li>
-                  <li>✓ Kamera, ekran paylaşımı, sohbet, söz sırası</li>
+                  <li>✓ {voice ? "Yalnız ses: moderatörler konuşur, diğerleri dinler" : "Kamera, ekran paylaşımı, sohbet, söz sırası"}</li>
                 </ul>
-                {!premium && <Link href="/giris" className="btn-primary mt-8 w-full py-3.5 text-lg">Ücretsiz başla</Link>}
+                {!premium && !voice && <Link href="/giris" className="btn-primary mt-8 w-full py-3.5 text-lg">Ücretsiz başla</Link>}
               </div>
             );
           })}

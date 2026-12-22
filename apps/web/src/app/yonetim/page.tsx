@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { PLANS, planId } from "@kobi/shared";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { ConfirmButton } from "@/components/ScheduleForm";
-import { getAdmin, LIST_LIMIT, overview } from "@/lib/admin";
+import { getStaff, LIST_LIMIT, overview } from "@/lib/admin";
 import { formatTr } from "@/lib/meetings";
 import * as act from "./actions";
 
@@ -39,9 +40,10 @@ function Act({ action, label, ask, danger }: { action: () => Promise<void>; labe
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ ara?: string }> }) {
-  const me = await getAdmin();
+  const me = await getStaff();
   // Yetkisi olmayana sayfa yokmuş gibi davranılır
   if (!me) notFound();
+  const isOwner = me.role === "admin";
   const search = ((await searchParams).ara ?? "").trim().slice(0, 80);
   const d = await overview(search);
 
@@ -55,12 +57,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </header>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
         <h1 className="text-2xl font-bold">Yönetici paneli</h1>
+        {!isOwner && <p className="text-slate-600">Site moderatörüsünüz: kullanıcıları engelleyebilir ve süren toplantıyı bitirebilirsiniz.</p>}
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             ["Kullanıcı", d.totals.users],
-            ["Alan", d.totals.workspaces],
+            ...(isOwner ? [["Alan", d.totals.workspaces]] : []),
             ["Salon", d.totals.rooms],
-            ["Toplantı kaydı", d.totals.recordings],
+            ...(isOwner ? [["Toplantı kaydı", d.totals.recordings]] : []),
           ].map(([label, n]) => (
             <div key={label} className="card">
               <dt className="text-sm text-slate-500">{label}</dt>
@@ -87,16 +90,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {d.users.map((u) => (
             <Row
               key={u.id}
-              title={`${u.name}${u.blocked ? " (engelli)" : ""}${u.id === me.id ? " (siz)" : ""}`}
+              title={`${u.name}${u.blocked ? " (engelli)" : ""}${u.admin ? " (yönetici)" : u.moderator ? " (site moderatörü)" : ""}${u.id === me.id ? " (siz)" : ""}`}
               detail={`${u.email} · ${u.verified ? "e-posta doğrulandı" : "doğrulanmadı"} · ${formatTr(u.createdAt)}`}
             >
-              {u.id !== me.id && (
+              {u.id !== me.id && (isOwner || (!u.admin && !u.moderator)) && (
+                <Act
+                  action={act.blockUserAction.bind(null, u.id, !u.blocked)}
+                  label={u.blocked ? "Engeli kaldır" : "Engelle"}
+                  ask={u.blocked ? `${u.email} yeniden giriş yapabilsin mi?` : `${u.email} engellensin mi? Giriş yapamaz, salonları kapanır.`}
+                />
+              )}
+              {isOwner && u.id !== me.id && !u.admin && (
                 <>
-                  <Act
-                    action={act.blockUserAction.bind(null, u.id, !u.blocked)}
-                    label={u.blocked ? "Engeli kaldır" : "Engelle"}
-                    ask={u.blocked ? `${u.email} yeniden giriş yapabilsin mi?` : `${u.email} engellensin mi? Giriş yapamaz, salonları kapanır.`}
-                  />
+                  {(u.moderator || (u.verified && !u.blocked)) && (
+                    <Act
+                      action={act.setModeratorAction.bind(null, u.id, !u.moderator)}
+                      label={u.moderator ? "Moderatörlüğü al" : "Moderatör yap"}
+                      ask={u.moderator ? `${u.email} artık yönetici paneline giremesin mi?` : `${u.email} yönetici paneline girebilsin mi? Kullanıcıları engelleyebilir ve toplantı bitirebilir.`}
+                    />
+                  )}
                   <Act action={act.deleteUserAction.bind(null, u.id)} label="Sil" ask={`${u.email} hesabı, salonları ve kayıtları KALICI olarak silinsin mi?`} danger />
                 </>
               )}
@@ -104,27 +116,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           ))}
         </Card>
 
+        {isOwner && (
         <Card title="Alanlar (kişisel ve şirket)" testId="admin-workspaces" empty={!d.workspaces.length}>
           {d.workspaces.map((w) => (
-            <Row key={w.id} title={w.name} detail={`${w.kind === "personal" ? "Kişisel" : "Şirket"} · ${w.plan === "premium" ? "Premium" : "Ücretsiz"} · ${w.owner}`}>
-              <Act
-                action={act.setPlanAction.bind(null, w.id, w.plan === "premium" ? "free" : "premium")}
-                label={w.plan === "premium" ? "Ücretsize al" : "Premium yap"}
-                ask={`${w.name} planı değiştirilsin mi?`}
-              />
+            <Row key={w.id} title={w.name} detail={`${w.kind === "personal" ? "Kişisel" : "Şirket"} · ${PLANS[planId(w.plan)].name} · ${w.owner}`}>
+              {(["free", "premium", "voice"] as const)
+                .filter((p) => p !== planId(w.plan))
+                .map((p) => (
+                  <Act key={p} action={act.setPlanAction.bind(null, w.id, p)} label={`${PLANS[p].name} yap`} ask={`${w.name} planı "${PLANS[p].name}" olsun mu?`} />
+                ))}
               <Act action={act.deleteWorkspaceAction.bind(null, w.id)} label="Sil" ask={`${w.name} alanı, salonları ve kayıtları KALICI olarak silinsin mi?`} danger />
             </Row>
           ))}
         </Card>
 
+        )}
+
         <Card title="Toplantı salonları" testId="admin-rooms" empty={!d.rooms.length}>
           {d.rooms.map((r) => (
             <Row key={r.id} title={r.name} detail={`${r.workspaceName} · ${r.owner}`}>
-              <Act action={act.deleteSalonAction.bind(null, r.id)} label="Sil" ask={`${r.name} salonu silinsin mi? Linkleri çalışmaz olur.`} danger />
+              {isOwner && <Act action={act.deleteSalonAction.bind(null, r.id)} label="Sil" ask={`${r.name} salonu silinsin mi? Linkleri çalışmaz olur.`} danger />}
             </Row>
           ))}
         </Card>
 
+        {isOwner && (
         <Card title="Toplantı kayıtları" testId="admin-recordings" empty={!d.recordings.length}>
           {d.recordings.map((r) => (
             <Row key={r.id} title={r.title} detail={`${r.workspaceName}${r.sizeBytes ? ` · ${(r.sizeBytes / 1048576).toFixed(1)} MB` : ""}`}>
@@ -134,6 +150,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </Row>
           ))}
         </Card>
+        )}
       </main>
     </div>
   );

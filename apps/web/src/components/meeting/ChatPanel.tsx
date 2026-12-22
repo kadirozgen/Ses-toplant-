@@ -9,7 +9,10 @@ export function ChatPanel({
   isSending,
   disabled = false,
   shareUrl = null,
+  questions = false,
 }: {
+  /** Sesli sohbet: dinleyiciler sorusunu buraya yazar */
+  questions?: boolean;
   shareUrl?: string | null;
   disabled?: boolean;
   messages: ReceivedChatMessage[];
@@ -30,7 +33,7 @@ export function ChatPanel({
         </div>
       )}
       <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm" data-testid="chat-messages">
-        {messages.length === 0 && <li className="text-slate-400">Henüz mesaj yok. Mesajlar kaydedilmez, yalnızca toplantı süresince görünür.</li>}
+        {messages.length === 0 && <li className="text-slate-400">{questions ? "Henüz soru yok. Sorunuzu aşağıya yazın; konuşan uygun olunca cevaplar." : "Henüz mesaj yok. Mesajlar kaydedilmez, yalnızca toplantı süresince görünür."}</li>}
         {messages.map((m) => (
           <li key={m.id ?? `${m.timestamp}-${m.from?.identity}`}>
             <p className="text-xs text-slate-400">
@@ -59,7 +62,7 @@ export function ChatPanel({
           className="input border-line bg-surface-1 text-slate-100 focus:ring-brand-500/20"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Mesaj yazın"
+          placeholder={questions ? "Sorunuzu yazın" : "Mesaj yazın"}
           maxLength={1000}
           aria-label="Mesaj"
         />

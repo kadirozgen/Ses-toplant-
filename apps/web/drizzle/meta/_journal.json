@@ -50,6 +50,13 @@
       "when": 1797947720794,
       "tag": "0006_blocked_and_salon",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797948086188,
+      "tag": "0007_site_moderator",
+      "breakpoints": true
     }
   ]
 }

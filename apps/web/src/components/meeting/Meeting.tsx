@@ -79,7 +79,7 @@ export function Meeting({
     [deviceId],
   );
 
-  // Bekleme odası: moderatör kabul edene kadar 2 saniyede bir sor
+  // Bekleme salonu: moderatör kabul edene kadar 2 saniyede bir sor
   useEffect(() => {
     if (phase.kind !== "waiting") return;
     let stop = false;
@@ -276,7 +276,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Bekleme odası: girmeden önce moderatörle kısa yazışma */
+/** Bekleme salonu: girmeden önce moderatörle kısa yazışma */
 function LobbyChat({ messages, onSend }: { messages: LobbyMessage[]; onSend: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);

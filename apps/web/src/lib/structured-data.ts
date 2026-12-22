@@ -48,7 +48,7 @@ export function homeLd(faq: { q: string; a: string }[]) {
           "Sesli ve görüntülü toplantı",
           "Uygulama indirmeden tarayıcıdan katılım",
           "Ekran paylaşımı",
-          "Bekleme odası ve moderatör onayı",
+          "Bekleme salonu ve moderatör onayı",
           "Toplantı kaydı ve planlı toplantı",
           "WhatsApp ile davet",
         ],

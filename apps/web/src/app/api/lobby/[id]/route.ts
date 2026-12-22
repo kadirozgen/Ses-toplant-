@@ -5,7 +5,7 @@ import { z } from "zod";
 import { addLobbyMessage, getRequestForGuest, isExpired, issuePass, markJoined } from "@/lib/lobby";
 import { findRoomById } from "@/lib/workspaces";
 
-/** Misafir: bekleme odası isteğimin durumu. Kabul edildiyse toplantı jetonu ve geçiş döner. */
+/** Misafir: bekleme salonu isteğimin durumu. Kabul edildiyse toplantı jetonu ve geçiş döner. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const secret = new URL(req.url).searchParams.get("s") ?? "";

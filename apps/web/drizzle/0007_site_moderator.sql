@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "site_moderator" boolean DEFAULT false NOT NULL;

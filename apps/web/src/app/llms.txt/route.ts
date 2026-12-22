@@ -6,19 +6,20 @@ import { SITE_URL } from "@/lib/site";
 export function GET() {
   const body = `# Online Sohbet Toplantı
 
-> KOBİ'ler için Türkçe, sade online toplantı platformu. Misafirler uygulama indirmeden, gönderilen linke tıklayarak tarayıcıdan katılır. Sesli ve görüntülü görüşme, ekran paylaşımı, bekleme odası, toplantı kaydı ve planlı toplantı sunar. Turkish-language, simple video meeting service for small businesses in Türkiye.
+> KOBİ'ler için Türkçe, sade online toplantı platformu. Misafirler uygulama indirmeden, gönderilen linke tıklayarak tarayıcıdan katılır. Sesli ve görüntülü görüşme, ekran paylaşımı, bekleme salonu, toplantı kaydı ve planlı toplantı sunar. Turkish-language, simple video meeting service for small businesses in Türkiye.
 
 - Adres: ${SITE_URL}
 - Hizmet sağlayıcı: ${COMPANY.name}, Alanya / Antalya, Türkiye
 - Dil: Türkçe
 - Veriler: Avrupa Birliği'nde (Almanya) işlenir; KVKK aydınlatma metni mevcuttur
 - Ücretsiz plan: toplantı başına ${PLANS.free.maxMeetingMinutes} dakika, ${PLANS.free.maxParticipants} kişi, ${PLANS.free.maxMembers} ekip üyesi
-- Premium plan: süre sınırı yok, ${PLANS.premium.maxParticipants} kişi (ödeme yakında)
+- Premium plan: süre sınırı yok, ${PLANS.premium.maxParticipants} kişi (aylık ${PLANS.premium.monthlyPriceTry} TL, ödeme yakında)
+- Sesli Sohbet plan: yalnız ses, moderatörler konuşur; ${PLANS.voice.maxParticipants} kişi, 5 saat (aylık ${PLANS.voice.monthlyPriceTry} TL, yakında)
 
 ## Özellikler
 - Uygulama indirmeden tarayıcıdan katılım (bilgisayar, telefon, tablet); telefona "uygulama olarak yükle" seçeneği
 - Toplantı linkini WhatsApp ile gönderme
-- Bekleme odası: moderatör kabul eder; misafir referans kişi yazabilir, moderatör girişten önce soru sorabilir
+- Bekleme salonu: moderatör kabul eder; misafir referans kişi yazabilir, moderatör girişten önce soru sorabilir
 - Moderatör yetkileri: ses ve kamera kapatma, söz verme, kapıyı kilitleme, toplantıdan çıkarma
 - Ekran paylaşımı, sohbet, söz isteme, salona belge bırakma
 - Toplantı kaydı (yalnız moderatör), planlı toplantı ve takvime ekleme

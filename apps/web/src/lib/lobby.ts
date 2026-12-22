@@ -46,7 +46,7 @@ export async function createLobbyRequest(roomId: string, name: string, reference
   return { id, secret };
 }
 
-/** Bekleme odasında kısa yazışma: moderatör sorar, misafir yanıtlar */
+/** Bekleme salonunda kısa yazışma: moderatör sorar, misafir yanıtlar */
 export async function addLobbyMessage(roomId: string, id: string, from: LobbyMessage["from"], text: string) {
   const clean = text.replace(/\s+/g, " ").trim().slice(0, LOBBY_MESSAGE_MAX);
   if (!clean) return false;

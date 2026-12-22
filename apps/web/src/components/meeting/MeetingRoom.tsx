@@ -61,14 +61,14 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
 
   const share = screenTracks[0];
   const sharerName = share ? (share.participant.isLocal ? "Siz" : share.participant.name || share.participant.identity) : null;
-  const canSpeak = isHost || !settings.audioLock || !!meta.speak;
+  const canSpeak = isHost || !!meta.speak || (!settings.voiceOnly && !settings.audioLock);
 
   return (
     <LobbyProvider enabled={isHost}>
     <div className="flex h-dvh flex-col bg-surface-0 text-slate-100">
       <RoomEvents isHost={isHost} />
       <LobbyRequests />
-      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6">
         <div className="min-w-0">
           <p className="flex items-center gap-2 truncate text-sm font-semibold sm:text-base" data-testid="room-title">
             {settings.locked && <Lock size={14} className="shrink-0 text-amber-400" aria-label="Kilitli" />}
@@ -91,10 +91,10 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
               "Bağlanıyor…"
             )}
             {isHost && <span className="text-brand-400">· moderatör</span>}
-            {settings.audioLock && <span>· konuşma kilidi</span>}
+            {settings.voiceOnly ? <span>· sesli sohbet</span> : settings.audioLock && <span>· konuşma kilidi</span>}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
           <ConnectionQualityIndicator participant={localParticipant} className="hidden h-4 w-4 sm:block" />
           {isHost && <InviteLink />}
           {isHost && <HostMenu />}
@@ -142,7 +142,7 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
                   className={`flex-1 px-3 py-3 transition ${panel === p ? "border-b-2 border-brand-500 font-medium text-white" : "text-slate-400 hover:text-slate-200"}`}
                   onClick={() => setPanel(p)}
                 >
-                  {p === "people" ? `Kişiler (${participants.length})` : p === "chat" ? `Sohbet${unread && panel !== "chat" ? ` (${unread})` : ""}` : `Belgeler${docs.length ? ` (${docs.length})` : ""}`}
+                  {p === "people" ? `Kişiler (${participants.length})` : p === "chat" ? `${settings.voiceOnly ? "Sorular" : "Sohbet"}${unread && panel !== "chat" ? ` (${unread})` : ""}` : `Belgeler${docs.length ? ` (${docs.length})` : ""}`}
                 </button>
               ))}
               <button className="px-3 text-slate-400 hover:text-white lg:hidden" onClick={() => setPanel(null)} aria-label="Paneli kapat">
@@ -153,7 +153,7 @@ export function MeetingRoom(props: { title: string; endsAt: number | null; micEr
               <ParticipantList />
             </div>
             {panel === "docs" && <DocsPanel docs={docs} refresh={refreshDocs} isHost={isHost} />}
-            {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} disabled={!isHost && !settings.guestChat} shareUrl={guestLink} />}
+            {panel === "chat" && <ChatPanel messages={chatMessages} send={send} isSending={isSending} disabled={!isHost && !settings.guestChat} questions={settings.voiceOnly} shareUrl={guestLink} />}
           </aside>
         )}
       </div>
